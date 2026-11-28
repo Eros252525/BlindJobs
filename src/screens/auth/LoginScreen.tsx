@@ -89,7 +89,9 @@ export function LoginScreen({ onLogin, onNavigate, onGoogleSignUp, welcome }: {
         <p id="login-welcome" role="status" className="mt-3 rounded-lg border-2 border-green-700 bg-green-50 p-3 text-gray-900">
           <strong>{welcome.kind === 'registered' ? t('Your account is created.') : t('Your password was changed.')}</strong>{' '}
           {welcome.kind === 'registered'
-            ? t('Sign in with your username, {login}, and the password you chose.', { login: welcome.login })
+            ? (welcome.login.includes('@')
+              ? t('Sign in with your Gmail, {login}, and the password you chose.', { login: welcome.login })
+              : t('Sign in with your username, {login}, and the password you chose.', { login: welcome.login }))
             : t('Sign in with {login} and your new password.', { login: welcome.login })}
         </p>
       ) : (

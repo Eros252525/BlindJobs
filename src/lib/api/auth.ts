@@ -1,7 +1,7 @@
 // Registering and signing in.
 import { consentRecord } from '@/lib/documents/legal'
 import { gmailAddress, gmailProblem } from '@/lib/gmail'
-import { normalizeUsername, usernameProblem } from '@/lib/username'
+import { normalizeUsername } from '@/lib/username'
 import { nameProblem, passwordProblem } from '@/lib/validation'
 import { mobileProblem, phMobile } from '@/lib/phone'
 import { t } from '@/lib/i18n'
@@ -80,12 +80,12 @@ async function provedGmail(input: string): Promise<string> {
 }
 
 /**
- * Makes an account. With `google: true` it is made with the Gmail Google proved
- * (`optionalEmail` for applicants, `emailUsername` for employers) and no password:
+ * Makes an account with a proved Gmail (`optionalEmail` for applicants, `emailUsername`
+ * for employers; see provedGmail). With `google: true` it is the Gmail Google proved, and no password:
  * the person signs in with Google, and can set a password later with Forgot password.
  */
 export async function register(body: Record<string, any>) {
-  const { role, username, emailUsername, optionalEmail, password, firstName, lastName, middleName, suffix, mobile, gender, disabilityType, skills, companyName, consent, google } = body
+  const { role, emailUsername, optionalEmail, password, firstName, lastName, middleName, suffix, mobile, gender, disabilityType, skills, companyName, consent, google } = body
   if (!google) {
     if (!password) throw new Error(t('Please fill in: {fields}.', { fields: t('Password') }))
     const weak = passwordProblem(password)
@@ -97,47 +97,28 @@ export async function register(body: Record<string, any>) {
   const hashed = google ? null : await hashPassword(password)
   const createdAt = new Date().toISOString()
 
-  // Applicants: a username, no email (many blind applicants have none);
-  // with Google, their Gmail in place of the username
+  // Applicants: their Gmail is the account, as for employers: one account per Gmail,
+  // proved by a typed-back code (or by Google) before this runs, so a forgotten
+  // password can be reset with it from the start. Older accounts sign in with a username.
   if (role === 'applicant') {
-    let name = ''
-    if (!google) {
-      if (!username?.trim()) throw new Error('Username is required')
-      // Checked here as well as in the form, so no way of registering gets round it
-      const problem = usernameProblem(username)
-      if (problem) throw new Error(problem)
-      name = normalizeUsername(username)
-      if (!(await usernameAvailable(name))) throw new Error('That username is taken. Choose another one.')
-    }
     if (!firstName?.trim() || !lastName?.trim()) throw new Error('First name and last name are required')
     const badMobile = mobileProblem(mobile)
     if (badMobile) throw new Error(badMobile)
-    // Optional, and only a Gmail (the email service confirms and sends to Gmail only).
-    // Saved unconfirmed: it is used for nothing until the applicant types back the emailed code.
-    const badEmail = optionalEmail?.trim() ? gmailProblem(optionalEmail) : null
-    if (badEmail) throw new Error(badEmail)
-    const contactEmail = optionalEmail?.trim() ? gmailAddress(optionalEmail) : ''
     const tooLong = nameProblem('First name', firstName) || nameProblem('Middle name', middleName) || nameProblem('Last name', lastName)
     if (tooLong) throw new Error(tooLong)
-    const googleEmail = google ? await provedGmail(optionalEmail) : ''
+    const email = await provedGmail(optionalEmail)
     // `consent` is the record of what was agreed to: document versions and the time
-    if (google) {
-      // Signs in with the Gmail, like applicants from before usernames
-      await kvSet(`user:${id}`, { id, role, email: googleEmail, password: hashed, createdAt, consent: consentRecord() })
-      await kvSet(`user_by_email:${googleEmail}`, { userId: id })
-      await kvDelete(`email_verified:${googleEmail}`)
-    } else {
-      await kvSet(`user:${id}`, { id, role, username: name, email: '', password: hashed, createdAt, consent: consentRecord() })
-      await kvSet(`user_by_username:${name}`, { userId: id })
-    }
+    await kvSet(`user:${id}`, { id, role, email, password: hashed, createdAt, consent: consentRecord() })
+    await kvSet(`user_by_email:${email}`, { userId: id })
+    await kvDelete(`email_verified:${email}`)
     await kvSet(`applicant_profile:${id}`, {
-      userId: id, username: name, firstName: firstName.trim(), lastName: lastName.trim(),
-      middleName: (middleName || '').trim(), suffix: suffix || '', email: google ? googleEmail : contactEmail, emailVerified: !!google,
+      userId: id, username: '', firstName: firstName.trim(), lastName: lastName.trim(),
+      middleName: (middleName || '').trim(), suffix: suffix || '', email, emailVerified: true,
       mobile: phMobile(mobile) ?? '', gender: gender || '', disabilityType: disabilityType || '',
       skills: skills || [], photoUrl: null,
     })
-    if (google) sendWelcome(id)
-    return { id, role, email: google ? googleEmail : name, name: `${firstName.trim()} ${lastName.trim()}` }
+    sendWelcome(id)
+    return { id, role, email, name: `${firstName.trim()} ${lastName.trim()}` }
   }
 
   // Employers: a Gmail address, proved real with an emailed code or by Google

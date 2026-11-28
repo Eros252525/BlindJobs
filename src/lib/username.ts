@@ -1,5 +1,6 @@
-// Applicants sign in with a username they choose, not an email: many blind
-// applicants have no email address. Kept simple to type and to say aloud.
+// Applicants who registered before November 29, 2026 sign in with a username they
+// chose. New applicants register with a confirmed Gmail instead (see register in
+// lib/api/auth.ts); these rules still look up and protect the old usernames.
 
 /** The username as stored and looked up: trimmed, lower case. */
 export const normalizeUsername = (input: string) => (input || '').trim().toLowerCase()

@@ -20,8 +20,8 @@ import { accountName, EMPTY_ACCOUNT_FORM, STEPS, STEP_NAMES, stepNumber, type Ac
 export function RegisterApplicantScreen({ google, onRegistered, onLogin, onBack }: {
   /** Arrived from Sign in with Google: the Gmail is confirmed and is what they sign in with, so no username or password is asked. */
   google?: GoogleSignUp | null
-  /** The account exists: off to the sign-in page, where the applicant signs in with it. */
-  onRegistered: (username: string) => void
+  /** The account exists: off to the sign-in page, where the applicant signs in with its Gmail. */
+  onRegistered: (email: string) => void
   /** The account made with Google exists: signed in to it at once, as there is no password to try. */
   onLogin: (u: User) => void
   onBack: () => void
@@ -33,6 +33,8 @@ export function RegisterApplicantScreen({ google, onRegistered, onLogin, onBack 
     : EMPTY_ACCOUNT_FORM)
   const [consent, setConsent] = useState(NO_CONSENT)
   const [work, setWork] = useState<WorkProfile>(EMPTY_WORK_PROFILE)
+  // The Gmail confirmed with a code in step 1 (the server holds the same mark until the account is made)
+  const [provedEmail, setProvedEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   // Set once the account exists, so a retry after a failed save does not register twice
@@ -72,7 +74,7 @@ export function RegisterApplicantScreen({ google, onRegistered, onLogin, onBack 
       if (!created.current) {
         created.current = await api.register({
           role: 'applicant', firstName: form.firstName.trim(), middleName: form.middleName.trim(), lastName: form.lastName.trim(), mobile: form.mobile, optionalEmail: form.email,
-          ...(google ? { google: true } : { username: form.username, password: form.password }), consent,
+          ...(google ? { google: true } : { password: form.password }), consent,
           disabilityType: work.disabilityType,
           skills: work.skills,
         }) as User
@@ -82,7 +84,7 @@ export function RegisterApplicantScreen({ google, onRegistered, onLogin, onBack 
         location: work.location.trim(), workSetup: work.workSetup, assistiveTech: work.assistiveTech, accommodations: work.accommodations,
         experience: work.jobTitle.trim() ? [{ title: work.jobTitle.trim(), company: work.company.trim(), period: '' }] : [],
       })
-      // Not signed in here: the applicant signs in once with what they just chose,
+      // Not signed in here: the applicant signs in once with their Gmail and new password,
       // so they know it works before they need it. With Google there is nothing to try.
       if (google) onLogin(user)
       else onRegistered(user.email)
@@ -94,8 +96,8 @@ export function RegisterApplicantScreen({ google, onRegistered, onLogin, onBack 
   }
 
   if (step === 'account') {
-    return <AccountStep headingRef={headingRef} google={!!google} form={form} consent={consent}
-      onForm={setForm} onConsent={setConsent} onContinue={() => go('profile')} onBack={onBack} />
+    return <AccountStep headingRef={headingRef} google={!!google} form={form} consent={consent} provedEmail={provedEmail}
+      onForm={setForm} onConsent={setConsent} onProved={setProvedEmail} onContinue={() => go('profile')} onBack={onBack} />
   }
 
   if (step === 'profile') {
@@ -108,7 +110,7 @@ export function RegisterApplicantScreen({ google, onRegistered, onLogin, onBack 
 
   return (
     <StepFrame step="finish" onPrev={previous}>
-      <FinishStep headingRef={headingRef} google={!!google} name={accountName(form)} mobile={form.mobile} email={form.email.trim() ? gmailAddress(form.email) : ''} username={form.username.trim().toLowerCase()} work={work}
+      <FinishStep headingRef={headingRef} google={!!google} name={accountName(form)} mobile={form.mobile} email={gmailAddress(form.email)} work={work}
         loading={loading} error={error} onCreate={createAccount} />
     </StepFrame>
   )

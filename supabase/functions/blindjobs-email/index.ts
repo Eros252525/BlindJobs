@@ -220,7 +220,7 @@ function describeDevice(ua: string) {
 
 // ── password reset ────────────────────────────────────────────────────────────
 // A forgotten password is reset with a 6-digit code sent to what the account already
-// has: the applicant's Philippine mobile number (most blind applicants have no email),
+// has: the applicant's Philippine mobile number (older username accounts may have no email),
 // or an email address. The person types the number or address themselves, and the
 // answer is the same whether or not it matched, so the page never reveals whether an
 // account exists or what its number is.
@@ -375,7 +375,7 @@ async function googleSignIn(credential: unknown, req: Request) {
   // The person proved they own this address, so saying no account uses it reveals nothing
   if (!user) {
     // Blind Jobs accounts use Gmail only (the codes and alerts are sent to Gmail)
-    if (!/@gmail\.com$/.test(email)) throw new Refusal(`No Blind Jobs account uses ${email}, and new accounts need a Gmail address. Choose a Gmail account in Google, or create an account with a username.`, 404)
+    if (!/@gmail\.com$/.test(email)) throw new Refusal(`No Blind Jobs account uses ${email}, and new accounts need a Gmail address. Choose a Gmail account in Google.`, 404)
     await put(`email_verified:${email}`, { verifiedAt: new Date().toISOString(), by: 'google' })
     return { newAccount: { email, firstName: String(claims.given_name || ''), lastName: String(claims.family_name || '') } }
   }

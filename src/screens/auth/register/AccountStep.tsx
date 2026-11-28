@@ -2,11 +2,11 @@ import { useState, type FormEvent, type RefObject } from 'react'
 import { api } from '@/lib/api'
 import type { Consent } from '@/lib/documents/legal'
 import { t, useLang } from '@/lib/i18n'
-import { gmailProblem } from '@/lib/gmail'
+import { gmailAddress, gmailProblem } from '@/lib/gmail'
 import { mobileDigits, mobileProblem } from '@/lib/phone'
-import { normalizeUsername, usernameProblem } from '@/lib/username'
 import { focusFirst, missingFields, missingMessage, NAME_MAX, nameProblem, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
 import { AuthShell } from '@/components/auth/AuthShell'
+import { EmailCodeForm } from '@/components/auth/EmailCodeForm'
 import { ConsentFields, consentMessage, untickedConsent } from '@/components/legal/ConsentFields'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { FormField } from '@/components/ui/FormField'
@@ -17,16 +17,21 @@ import { STEPS, type AccountForm } from './steps'
 const ERROR_ID = 'reg-app-error'
 
 /**
- * Registration step 1: first, middle and last name, mobile number, username,
- * password, and the two consent boxes. No email: many blind applicants have none.
+ * Registration step 1: first, middle and last name, mobile number, Gmail address,
+ * password, and the two consent boxes. The Gmail is the account's sign-in, and one
+ * account per Gmail; it is confirmed here with an emailed code before step 2, so a
+ * forgotten password can be reset with it even before the first sign-in.
  * The mobile number is asked now because applying needs it.
  */
-export function AccountStep({ headingRef, google, form, consent, onForm, onConsent, onContinue, onBack }: {
+export function AccountStep({ headingRef, google, form, consent, provedEmail, onForm, onConsent, onProved, onContinue, onBack }: {
   headingRef: RefObject<HTMLHeadingElement | null>
-  /** Arrived from Sign in with Google: `form.email` is the confirmed Gmail they sign in with, so there is no username or password. */
+  /** Arrived from Sign in with Google: `form.email` is the confirmed Gmail they sign in with, so there is no password or code. */
   google: boolean
   form: AccountForm; consent: Consent
+  /** The Gmail already confirmed with a code in this registration, so coming back to this step does not ask again. */
+  provedEmail: string
   onForm: (f: AccountForm) => void; onConsent: (c: Consent) => void
+  onProved: (email: string) => void
   onContinue: () => void
   /** Back to the sign-in screen. */
   onBack: () => void
@@ -35,6 +40,9 @@ export function AccountStep({ headingRef, google, form, consent, onForm, onConse
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [invalid, setInvalid] = useState<Set<string>>(new Set())
+  // The address the last code went to: the code box shows while it is set
+  const [codeSentTo, setCodeSentTo] = useState('')
+  const [awaitingCode, setAwaitingCode] = useState(false)
 
   const set = (k: keyof AccountForm, v: string) => onForm({ ...form, [k]: v })
   // aria-invalid + a pointer to the error message, only on fields that failed
@@ -52,7 +60,7 @@ export function AccountStep({ headingRef, google, form, consent, onForm, onConse
       { id: 'reg-last', label: t('Last name'), value: form.lastName },
       { id: 'reg-mobile', label: t('Mobile number'), value: form.mobile },
       ...(google ? [] : [
-        { id: 'reg-username', label: t('Username'), value: form.username },
+        { id: 'reg-email', label: t('Gmail address'), value: form.email },
         { id: 'reg-password', label: t('Password'), value: form.password },
       ]),
     ])
@@ -63,11 +71,9 @@ export function AccountStep({ headingRef, google, form, consent, onForm, onConse
       if (tooLong) { fail(tooLong[0], nameProblem(tooLong[1], tooLong[2])!); return }
       const badMobile = mobileProblem(form.mobile)
       if (badMobile) { fail('reg-mobile', badMobile); return }
-      const badEmail = form.email.trim() ? gmailProblem(form.email) : null
-      if (badEmail) { fail('reg-email', badEmail); return }
       if (!google) {
-        const badUsername = usernameProblem(form.username)
-        if (badUsername) { fail('reg-username', badUsername); return }
+        const badEmail = gmailProblem(form.email)
+        if (badEmail) { fail('reg-email', badEmail); return }
         const weak = passwordProblem(form.password)
         if (weak) { fail('reg-password', weak); return }
       }
@@ -78,15 +84,31 @@ export function AccountStep({ headingRef, google, form, consent, onForm, onConse
     if (missing.length) { setError(missingMessage(missing)); focusFirst(missing); return }
     if (unticked.length) { setError(consentMessage(unticked)); focusFirst(unticked); return }
     setError('')
-    if (google) { onContinue(); return }
+    const email = gmailAddress(form.email)
+    if (google || email === provedEmail) { onContinue(); return }
+    // A code went to this address a moment ago: show its box again instead of a "wait a minute" error
+    if (email === codeSentTo) { setAwaitingCode(true); return }
     setLoading(true)
     try {
-      // Asked now, not at the end: nobody should answer every question to learn the name is taken
-      const name = normalizeUsername(form.username)
-      if (await api.usernameAvailable(name)) onContinue()
-      else fail('reg-username', t('The username {name} is taken. Choose another one, for example by adding a number.', { name }))
+      // Asked now, not at the end: nobody should answer every question to learn the Gmail is taken
+      if (!(await api.emailAvailable(email))) {
+        fail('reg-email', t('An account already uses {email}. Sign in with it instead, or use "Forgot your password?" on the sign-in page.', { email }))
+        return
+      }
+      await api.sendEmailCode(email)
+      setCodeSentTo(email); setAwaitingCode(true)
     } catch (e: any) { setError(e.message) }
     finally { setLoading(false) }
+  }
+
+  if (awaitingCode) {
+    return (
+      <AuthShell width="max-w-md" braille showcase={t('Confirm your Gmail address')}>
+        <EmailCodeForm email={codeSentTo} translate
+          onVerified={() => { onProved(codeSentTo); setAwaitingCode(false); onContinue() }}
+          onChangeEmail={() => { setAwaitingCode(false); requestAnimationFrame(() => document.getElementById('reg-email')?.focus()) }} />
+      </AuthShell>
+    )
   }
 
   const nameField = (id: string, key: 'firstName' | 'middleName' | 'lastName', label: string, autoComplete: string, required: boolean) => (
@@ -107,7 +129,7 @@ export function AccountStep({ headingRef, google, form, consent, onForm, onConse
         </p>
       ) : (
         <p className="mt-2 text-gray-700">
-          {t('Step 1 of {n}. You sign in with a username you choose; email is optional. After this come your skills and work preferences. Your account is created at the end.', { n: STEPS.length })}
+          {t('Step 1 of {n}. You sign in with your Gmail address and a password. We email a code to the Gmail to confirm it is yours. After this come your skills and work preferences. Your account is created at the end.', { n: STEPS.length })}
         </p>
       )}
       <form className="mt-6 space-y-5" onSubmit={submit} noValidate>
@@ -133,17 +155,11 @@ export function AccountStep({ headingRef, google, form, consent, onForm, onConse
             <input id="reg-email" className="input bg-gray-50" value={form.email} readOnly aria-describedby="reg-email-help" />
           </FormField>
         ) : (<>
-          <FormField id="reg-email" label={t('Gmail address')}>
-            <p id="reg-email-help" className="text-sm text-gray-600 mb-2">{t('Leave it empty if you have no email. If you add one, we email you a code to confirm it after you sign in; then it can also reset a forgotten password. You still sign in with your username.')}</p>
-            <input id="reg-email" className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+          <FormField id="reg-email" label={t('Gmail address')} required>
+            <p id="reg-email-help" className="text-sm text-gray-600 mb-2">{t('You sign in with it. Codes for a forgotten password go to it, so use a Gmail you can open.')}</p>
+            <input id="reg-email" className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required
               placeholder={t('e.g., juan.cruz@gmail.com')} value={form.email} onChange={(e) => set('email', e.target.value)}
               aria-invalid={invalid.has('reg-email')} aria-describedby={describe('reg-email', 'reg-email-help')} />
-          </FormField>
-          <FormField id="reg-username" label={t('Username')} required>
-            <p id="reg-username-help" className="text-sm text-gray-600 mb-2">{t('You type this to sign in. At least 4 letters or numbers, no spaces; for example juan.cruz.')}</p>
-            <input id="reg-username" className="input" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required
-              value={form.username} onChange={(e) => set('username', e.target.value)}
-              aria-invalid={invalid.has('reg-username')} aria-describedby={describe('reg-username', 'reg-username-help')} />
           </FormField>
           <FormField id="reg-password" label={t('Password')} required>
             <p id="reg-password-help" className="text-sm text-gray-600 mb-2">{t('At least {n} characters.', { n: PASSWORD_MIN })}</p>
@@ -156,7 +172,7 @@ export function AccountStep({ headingRef, google, form, consent, onForm, onConse
         <ErrorMsg id={ERROR_ID} msg={error} />
 
         <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-70" disabled={loading} aria-busy={loading}>
-          {loading ? <Spinner label={t('Checking your username')} /> : t('Continue')}
+          {loading ? <Spinner label={t('Checking your Gmail and sending a code')} /> : t('Continue')}
         </button>
       </form>
       <button type="button" className="auth-link block mx-auto mt-5" onClick={onBack}>{t('Back to sign in')}</button>

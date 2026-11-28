@@ -9,11 +9,11 @@ import type { WorkProfile } from './WorkProfileStep'
 const ERROR_ID = 'reg-finish-error'
 
 /** The last registration step: what will be saved, and the button that creates the account. */
-export function FinishStep({ headingRef, google, name, mobile, email, username, work, loading, error, onCreate }: {
+export function FinishStep({ headingRef, google, name, mobile, email, work, loading, error, onCreate }: {
   headingRef: RefObject<HTMLHeadingElement | null>
   /** Made with Google: signs in with Google, and is signed in to as soon as it is made. */
   google: boolean
-  name: string; mobile: string; email: string; username: string
+  name: string; mobile: string; email: string
   work: WorkProfile
   loading: boolean; error: string
   onCreate: () => void
@@ -25,15 +25,13 @@ export function FinishStep({ headingRef, google, name, mobile, email, username, 
       <p className="mt-1 text-sm text-gray-700 max-w-3xl">
         {google
           ? t('This is what will be saved. Then you are signed in; next time, use Sign in with Google. You can change your profile after that.')
-          : t('This is what will be saved. Next you sign in with your username and password. You can change your profile after that.')}
+          : t('This is what will be saved. Next you sign in with your Gmail address and password. You can change your profile after that.')}
       </p>
       <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm rounded-xl bg-gray-50 border border-gray-200 p-5">
         <Fact label={t('Name')} value={name} />
         <Fact label={t('Mobile number')} value={formatMobile(mobile)} />
-        <Fact label={t('Gmail address')} value={email} />
-        {google
-          ? <Fact label={t('Sign in with')} value="Google" />
-          : <Fact label={t('Username (to sign in)')} value={username} />}
+        <Fact label={t('Gmail address')} value={google ? email : t('{email} (confirmed; you sign in with it)', { email })} />
+        {google && <Fact label={t('Sign in with')} value="Google" />}
         <Fact label={t('Disability type')} value={work.disabilityType && t(work.disabilityType)} />
         <Fact label={t('Skills')} value={work.skills.join(', ')} />
       </dl>

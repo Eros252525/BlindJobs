@@ -150,14 +150,15 @@ Applicant registration is one guided flow of three steps. The account is created
 last one, so nothing is stored about someone who stops part-way.
 
 1. **Account and consent.** First, middle and last name (up to 50 characters each),
-   Philippine mobile number, an optional Gmail (many blind applicants have no email;
-   partially and legally blind applicants often do), username, password (at least 8 characters);
-   Privacy Notice and Terms, versions recorded on the account. The username is checked
-   for being free here. The mobile number is asked now because applying needs it.
+   Philippine mobile number, Gmail address, password (at least 8 characters);
+   Privacy Notice and Terms, versions recorded on the account. The Gmail is the account:
+   one account per Gmail, and the applicant signs in with it. It is checked for being free
+   and confirmed with an emailed 6-digit code before step 2, so a password forgotten before
+   the first sign-in can still be reset. The mobile number is asked now because applying needs it.
 2. **Skills and work preferences.** Disability type, skills, last job, location, work setup,
    assistive technology, accommodations.
 3. **Create the account.** A summary, then everything is saved and the applicant is taken to
-   Sign in, with their username filled in, to sign in with the password they chose.
+   Sign in, with their Gmail filled in, to sign in with the password they chose.
 
 After that:
 
@@ -210,16 +211,19 @@ Rules that keep this fair, and must survive any change:
 
 ## Email: sign-up codes and sign-in alerts
 
-Applicants register with a **username** (`src/lib/username.ts`): many blind applicants
-have no email address. A Gmail is optional, at registration or on the Profile page; it is
-saved unconfirmed and used for password resets only after the applicant types back the
-6-digit code emailed to it (`EmailConfirm`). Home and Profile remind them until then. Employers register with a Gmail address
-(`src/lib/gmail.ts` checks Google's username rules); to prove it is real, registration
-emails it a 6-digit code that must be typed back before the account is created. Every
+Applicants and employers both register with a **Gmail address** (`src/lib/gmail.ts`
+checks Google's username rules), the account's sign-in. To prove it is real, registration
+emails it a 6-digit code that must be typed back before the account is created
+(`EmailCodeForm`; for applicants in step 1, before the rest of the questions). So every new
+account can reset a forgotten password from the start, even before its first sign-in.
+Applicants who registered before November 29, 2026 sign in with a **username**
+(`src/lib/username.ts`); they may add a Gmail on the Profile page, which is used for
+password resets only after they type back the code emailed to it (`EmailConfirm`). Home
+and Profile remind them until then. Every
 sign-in to an account that has an email (an employer's Gmail, or an applicant's once
 confirmed) sends it a short alert. A welcome email ("your account is ready", with what
-to sign in with) goes once per account: to an employer when the account is made, to an
-applicant when they first confirm a Gmail.
+to sign in with) goes once per account: when the account is made, or, for an older
+username account, when it first confirms a Gmail.
 
 A failed sign-in always says "Email, username or password is incorrect.", so the page
 never tells anyone whether an account exists.
@@ -315,9 +319,8 @@ username is asked; the function finds the account from the Gmail (`send-reset` w
 
 - an account that signs in with it (employers, applicants made with Google or from before
   usernames), or else
-- an applicant who has it on their profile, once confirmed with a code. That email is
-  optional, because many blind applicants have none; an applicant without one asks Blind
-  Jobs for help.
+- an older username account that added it on its profile, once confirmed with a code. A
+  username account without a confirmed Gmail asks Blind Jobs for help.
 
 `reset-password` answers the account's type and what it signs in with (username or
 email), which Sign in then fills in. The page answers the same whether or not the Gmail
