@@ -4,13 +4,25 @@ import { stageColor } from '@/lib/format'
 import { yearsLabel } from '@/lib/resume'
 import { formatMobile } from '@/lib/phone'
 import { fitLabel, jobFit } from '@/lib/jobs/job-fit'
+import { interviewWhen } from '@/lib/ats/interview'
+import { fillTemplate, STARTER_TEMPLATES } from '@/lib/ats/templates'
 import { toast } from '@/lib/toast'
 import { KANBAN_COLS } from '@/constants'
 import { useUpdateTick } from '@/hooks/useUpdateTick'
 import { ModalDialog } from '@/components/ui/ModalDialog'
 import { Spinner } from '@/components/ui/Spinner'
-import type { Applicant, Conversation, Job, User } from '@/types'
+import type { Applicant, Conversation, Job, MessageTemplate, User } from '@/types'
 import { FitAndAccommodations } from './applicants/FitAndAccommodations'
+import { InterviewPanel } from './applicants/InterviewPanel'
+import { ReviewPanel } from './applicants/ReviewPanel'
+import { HistoryPanel } from './applicants/HistoryPanel'
+import { TemplatePicker, TemplatesDialog } from './applicants/Templates'
+import { BulkDialog } from './applicants/BulkDialog'
+
+const keyOf = (a: Pick<Applicant, 'jobId' | 'applicantId'>) => `${a.jobId}:${a.applicantId}`
+const FIT_LEVELS = ['Strong fit', 'Good fit', 'Partial fit', 'Low fit']
+const SORTS = { fit: 'Best fit first', newest: 'Newest first', rating: 'Your rating', interview: 'Interview soonest' } as const
+type Sort = keyof typeof SORTS
 
 export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initialJobId?: string | null }) {
   const [applicants, setApplicants] = useState<Applicant[]>([])
@@ -23,6 +35,14 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
   // Until the first load ends the board says so, instead of showing every column empty
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  // Finding and choosing applicants, and the saved messages
+  const [search, setSearch] = useState('')
+  const [fitFilter, setFitFilter] = useState('')
+  const [sort, setSort] = useState<Sort>('fit')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [templates, setTemplates] = useState<MessageTemplate[]>(STARTER_TEMPLATES)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
 
   // reloads when the bell reports a new application, so the board matches what it said
   const reload = useUpdateTick()
@@ -42,12 +62,49 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
     }).catch(() => {})
   }, [user.id, initialJobId])
 
+  useEffect(() => { api.getTemplates(user.id).then(t => { if (t) setTemplates(t) }).catch(() => {}) }, [user.id])
+
   // The same score and reasons the applicant sees on the Jobs page (job-fit.ts)
   const fitOf = (a: Applicant) => (a.job ? jobFit(a.job, a.profile) : null)
 
-  const filtered = (filter === 'All Posted Jobs' ? applicants : applicants.filter(a => a.jobTitle === filter))
-    // best fit first within each column
-    .map(a => ({ a, score: fitOf(a)?.score ?? -1 })).sort((x, y) => y.score - x.score).map(x => x.a)
+  const fullName = (a: Applicant) =>
+    a.profile ? `${a.profile.firstName || ''} ${a.profile.lastName || ''}`.trim() || 'Applicant' : 'Applicant'
+  // The interview counts only with the answer given to it, not to an earlier one
+  const replyTo = (a: Applicant) => (a.interview && a.reply?.interviewId === a.interview.id ? a.reply : null)
+
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const matchesSearch = (a: Applicant) => {
+    if (!words.length) return true
+    const hay = [fullName(a), a.jobTitle, ...(a.profile?.skills || []), a.profile?.location || ''].join(' ').toLowerCase()
+    return words.every(w => hay.includes(w))
+  }
+  const sortValue = (a: Applicant): number | string => {
+    if (sort === 'newest') return a.appliedAt || ''
+    if (sort === 'rating') return a.review?.rating ?? -1
+    if (sort === 'interview') return a.interview?.at ?? '9999'
+    return fitOf(a)?.score ?? -1
+  }
+  const filtered = applicants
+    .filter(a => filter === 'All Posted Jobs' || a.jobTitle === filter)
+    .filter(matchesSearch)
+    .filter(a => !fitFilter || (fitOf(a) && fitLabel(fitOf(a)!.score) === fitFilter))
+    .map(a => ({ a, v: sortValue(a) }))
+    // soonest interview ascending; everything else highest or newest first
+    .sort((x, y) => (sort === 'interview' ? String(x.v).localeCompare(String(y.v)) : typeof x.v === 'number' ? (y.v as number) - (x.v as number) : String(y.v).localeCompare(String(x.v))))
+    .map(x => x.a)
+  const chosen = applicants.filter(a => selected.has(keyOf(a)))
+  const filtering = words.length > 0 || !!fitFilter || filter !== 'All Posted Jobs'
+
+  const toggle = (a: Applicant) => setSelected(s => { const n = new Set(s); if (n.has(keyOf(a))) n.delete(keyOf(a)); else n.add(keyOf(a)); return n })
+
+  // One application changed: the board and the open window both follow
+  const patch = (a: Pick<Applicant, 'jobId' | 'applicantId'>, change: Partial<Applicant>) => {
+    setApplicants(prev => prev.map(x => (keyOf(x) === keyOf(a) ? { ...x, ...change } : x)))
+    setModal(m => (m && keyOf(m) === keyOf(a) ? { ...m, ...change } : m))
+  }
+  // Stage moved here: its history gets the same entry the server added
+  const movedTo = (a: Applicant, stage: string): Partial<Applicant> =>
+    a.stage === stage ? {} : { stage, history: [...(a.history ?? [{ stage: 'New', at: a.appliedAt }]), { stage, at: new Date().toISOString() }] }
 
   const openModal = (a: Applicant) => { setModal(a); setModalStep('main'); setResponseMsg('') }
   const closeModal = () => { setModal(null); setModalStep('main'); setResponseMsg('') }
@@ -56,13 +113,19 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
     setUpdating(true)
     try {
       await api.updateStage(a.jobId, a.applicantId, stage)
-      setApplicants(prev => prev.map(x => x.applicantId === a.applicantId && x.jobId === a.jobId ? { ...x, stage } : x))
-      if (modal?.applicantId === a.applicantId && modal?.jobId === a.jobId) {
-        setModal(m => m ? { ...m, stage } : m)
-      }
+      patch(a, movedTo(a, stage))
       toast(`Moved to ${stage}.`, 'info')
     } catch (e: any) { toast(`Couldn't change the stage: ${e.message}`, 'error') }
     finally { setUpdating(false) }
+  }
+
+  const conversationFor = async (a: Applicant) => {
+    const convs = await api.getConversations(user.id)
+    return convs.find((c: Conversation) => c.applicantId === a.applicantId && c.jobId === a.jobId) ?? await api.createConversation({
+      applicantId: a.applicantId, employerId: user.id,
+      applicantName: fullName(a), employerName: user.name,
+      jobTitle: a.jobTitle, jobId: a.jobId,
+    })
   }
 
   const handleSendAndFinalize = async (stage: 'Hired' | 'Rejected') => {
@@ -70,19 +133,8 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
     setUpdating(true)
     try {
       await api.updateStage(modal.jobId, modal.applicantId, stage)
-      setApplicants(prev => prev.map(x => x.applicantId === modal.applicantId && x.jobId === modal.jobId ? { ...x, stage } : x))
-      if (responseMsg.trim()) {
-        const convs = await api.getConversations(user.id)
-        let conv = convs.find((c: Conversation) => c.applicantId === modal.applicantId && c.jobId === modal.jobId)
-        if (!conv) {
-          conv = await api.createConversation({
-            applicantId: modal.applicantId, employerId: user.id,
-            applicantName: fullName(modal), employerName: user.name,
-            jobTitle: modal.jobTitle, jobId: modal.jobId,
-          })
-        }
-        await api.sendMessage(conv.id, user.id, user.name, responseMsg.trim())
-      }
+      patch(modal, movedTo(modal, stage))
+      if (responseMsg.trim()) await api.sendMessage((await conversationFor(modal)).id, user.id, user.name, responseMsg.trim())
       toast(stage === 'Hired' ? 'Applicant hired and notified!' : 'Application rejected and applicant notified.', stage === 'Hired' ? 'success' : 'info')
       closeModal()
     } catch (e: any) { toast(`Couldn't finish: ${e.message}`, 'error') }
@@ -95,16 +147,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
     if (!modal || !responseMsg.trim()) return
     setUpdating(true)
     try {
-      const convs = await api.getConversations(user.id)
-      let conv = convs.find((c: Conversation) => c.applicantId === modal.applicantId && c.jobId === modal.jobId)
-      if (!conv) {
-        conv = await api.createConversation({
-          applicantId: modal.applicantId, employerId: user.id,
-          applicantName: fullName(modal), employerName: user.name,
-          jobTitle: modal.jobTitle, jobId: modal.jobId,
-        })
-      }
-      await api.sendMessage(conv.id, user.id, user.name, responseMsg.trim())
+      await api.sendMessage((await conversationFor(modal)).id, user.id, user.name, responseMsg.trim())
       toast('Message sent. The conversation is on the Messages page.', 'success')
       setModalStep('main'); setResponseMsg('')
     } catch (e: any) { toast(`Message not sent: ${e.message}`, 'error') }
@@ -123,29 +166,65 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
     setModalStep('discuss')
   }
 
-  const fullName = (a: Applicant) =>
-    a.profile ? `${a.profile.firstName || ''} ${a.profile.lastName || ''}`.trim() || 'Applicant' : 'Applicant'
+  const applyTemplate = (t: MessageTemplate) => {
+    if (!modal) return
+    setResponseMsg(fillTemplate(t.text, { name: modal.profile?.firstName?.trim() || '', job: modal.jobTitle, company: user.name }))
+  }
 
   return (
     <div className="flex-1 p-4 sm:p-6 pb-24 sm:pb-24 overflow-y-auto">
       {/* Header (sits on the blue backdrop, so white text) */}
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-5 text-white">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-4 text-white">
         <div>
           <h1 className="text-2xl font-bold">Applicant Tracking Board</h1>
-          <p className="text-sm mt-0.5">Manage candidate pipelines and stages.</p>
+          <p className="text-sm mt-0.5">Manage candidate pipelines, interviews and notes.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="ats-filter" className="text-sm font-medium whitespace-nowrap">Filter by Job:</label>
-          <select id="ats-filter" className="input w-44 text-sm" value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <button type="button" onClick={() => setTemplatesOpen(true)}
+          className="min-h-11 px-4 rounded-md bg-white text-[#1a4fa0] text-sm font-semibold hover:bg-blue-50">
+          <span aria-hidden="true">✉️</span> Saved messages
+        </button>
+      </div>
+
+      {/* Find applicants */}
+      <div role="search" aria-label="Find applicants" className="mb-3 bg-white rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label htmlFor="ats-search" className="field-label">Search name, skill or place</label>
+          <input id="ats-search" type="search" className="input" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="ats-filter" className="field-label">Job</label>
+          <select id="ats-filter" className="input" value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option>All Posted Jobs</option>
             {jobs.map(j => <option key={j.id}>{j.jobTitle}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="ats-fit" className="field-label">Job fit</label>
+          <select id="ats-fit" className="input" value={fitFilter} onChange={e => setFitFilter(e.target.value)}>
+            <option value="">Any fit</option>
+            {FIT_LEVELS.map(l => <option key={l}>{l}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="ats-sort" className="field-label">Order in each column</label>
+          <select id="ats-sort" className="input" value={sort} onChange={e => setSort(e.target.value as Sort)}>
+            {(Object.keys(SORTS) as Sort[]).map(s => <option key={s} value={s}>{SORTS[s]}</option>)}
           </select>
         </div>
       </div>
 
       <div role="status" className={loading || loadError ? 'mb-3 bg-white rounded-xl px-4 py-3 text-sm text-gray-900 flex items-center gap-2' : 'sr-only'}>
-        {loading ? <><Spinner /> Loading applicants…</> : loadError}
+        {loading ? <><Spinner /> Loading applicants…</> : loadError || (filtering ? `${filtered.length} of ${applicants.length} applications shown.` : '')}
       </div>
+
+      {/* Chosen applicants: what can be done to all of them */}
+      {selected.size > 0 && (
+        <div className="mb-3 bg-white rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 border-2 border-[#1a4fa0]">
+          <p className="text-sm font-semibold text-gray-900">{selected.size} selected</p>
+          <button type="button" onClick={() => setBulkOpen(true)} className="btn-primary min-h-11 px-4">Update selected…</button>
+          <button type="button" onClick={() => setSelected(new Set())} className="min-h-11 px-4 rounded-md border border-gray-500 bg-white text-sm text-gray-900 hover:bg-gray-50">Clear selection</button>
+        </div>
+      )}
 
       {/* Kanban */}
       {!loading && !loadError && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -161,24 +240,42 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
               </div>
               {colApps.length === 0
                 ? <p className="text-xs text-gray-600 text-center py-2 sm:py-6">No candidates</p>
-                : colApps.map(a => (
-                  <button key={`${a.jobId}:${a.applicantId}`} data-card={`${a.jobId}:${a.applicantId}`}
-                    onClick={() => openModal(a)}
-                    className="w-full text-left bg-white border border-gray-200 rounded-lg p-3 shadow-sm mb-2 hover:shadow-md hover:border-[#1a4fa0] transition-all">
-                    <p className="text-sm font-semibold text-gray-900">{fullName(a)}</p>
-                    <p className="text-xs text-gray-600 mb-2">{a.jobTitle}</p>
-                    {fitOf(a) && (
-                      <span className="inline-flex items-center mr-1 mb-1 bg-blue-100 text-blue-700 text-[10px] px-2 py-0.5 rounded-full font-semibold">
-                        {fitLabel(fitOf(a)!.score)}: {fitOf(a)!.score}/100
-                      </span>
-                    )}
-                    {a.profile?.disabilityType && (
-                      <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 text-[10px] px-2 py-0.5 rounded-full border border-blue-200">
-                        <span aria-hidden="true">♿</span> {a.profile.disabilityType}
-                      </span>
-                    )}
-                  </button>
-                ))
+                : colApps.map(a => {
+                  const fit = fitOf(a), reply = replyTo(a)
+                  return (
+                    <div key={keyOf(a)} className="flex items-start gap-2 bg-white border border-gray-200 rounded-lg p-2 shadow-sm mb-2 hover:shadow-md hover:border-[#1a4fa0] transition-all">
+                      <input type="checkbox" checked={selected.has(keyOf(a))} onChange={() => toggle(a)}
+                        aria-label={`Select ${fullName(a)}, ${a.jobTitle}`} className="mt-2 w-5 h-5 shrink-0 accent-[#1a4fa0]" />
+                      <button data-card={keyOf(a)} onClick={() => openModal(a)} className="flex-1 min-w-0 text-left p-1 rounded">
+                        <p className="text-sm font-semibold text-gray-900">{fullName(a)}</p>
+                        <p className="text-xs text-gray-600 mb-2">{a.jobTitle}</p>
+                        {fit && (
+                          <span className="inline-flex items-center mr-1 mb-1 bg-blue-100 text-blue-700 text-[10px] px-2 py-0.5 rounded-full font-semibold">
+                            {fitLabel(fit.score)}: {fit.score}/100
+                          </span>
+                        )}
+                        {a.review?.rating && (
+                          <span className="inline-flex items-center mr-1 mb-1 bg-yellow-100 text-yellow-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">
+                            <span aria-hidden="true">{a.review.rating}★</span><span className="sr-only">Your rating: {a.review.rating} out of 5</span>
+                          </span>
+                        )}
+                        {a.profile?.disabilityType && (
+                          <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 text-[10px] px-2 py-0.5 rounded-full border border-blue-200">
+                            <span aria-hidden="true">♿</span> {a.profile.disabilityType}
+                          </span>
+                        )}
+                        {a.interview && (a.stage === 'Interviewing') && (
+                          <span className="block mt-1 text-xs text-gray-800">
+                            <span aria-hidden="true">📅</span> Interview {interviewWhen(a.interview.at, a.interview.minutes)}.{' '}
+                            <span className={reply?.answer === 'confirmed' ? 'font-semibold text-[#1a7a3c]' : reply ? 'font-semibold text-[#a16207]' : ''}>
+                              {!reply ? 'Not answered yet.' : reply.answer === 'confirmed' ? 'Confirmed.' : 'Asked for another time.'}
+                            </span>
+                          </span>
+                        )}
+                      </button>
+                    </div>
+                  )
+                })
               }
             </section>
           )
@@ -187,7 +284,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
 
       {/* Modal */}
       {modal && (
-        <ModalDialog labelledBy="ats-dialog-title" onClose={closeModal} returnFocusTo={`[data-card="${modal.jobId}:${modal.applicantId}"]`}>
+        <ModalDialog labelledBy="ats-dialog-title" onClose={closeModal} returnFocusTo={`[data-card="${keyOf(modal)}"]`} wide>
             {/* Modal header */}
             <div className="px-6 pt-6 pb-4 flex items-start justify-between gap-4">
               {modal.profile?.photoUrl && (
@@ -231,6 +328,13 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
 
               <FitAndAccommodations applicant={modal} />
 
+              <div className="mb-4 space-y-4">
+                <InterviewPanel key={`iv-${keyOf(modal)}`} user={user} applicant={modal}
+                  onChanged={iv => patch(modal, { interview: iv, ...(iv ? movedTo(modal, 'Interviewing') : {}) })} />
+                <ReviewPanel applicant={modal} onSaved={review => patch(modal, { review })} />
+                <HistoryPanel applicant={modal} />
+              </div>
+
               {/* Step: main */}
               {modalStep === 'main' && (
                 <>
@@ -263,6 +367,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
               {modalStep === 'hire' && (
                 <>
                   <div className="mb-4">
+                    <TemplatePicker id="ats-tpl-hire" templates={templates} onUse={applyTemplate} />
                     <label htmlFor="ats-msg-hire" className="text-sm font-semibold text-gray-800 block mb-2">Write message for Acceptance</label>
                     <textarea id="ats-msg-hire" className="input resize-none h-28 font-mono text-sm"
                       placeholder="Type response details here..."
@@ -309,6 +414,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
               {modalStep === 'reject' && (
                 <>
                   <div className="mb-4">
+                    <TemplatePicker id="ats-tpl-reject" templates={templates} onUse={applyTemplate} />
                     <label htmlFor="ats-msg-reject" className="text-sm font-semibold text-gray-800 block mb-2">Write message for Rejection</label>
                     <textarea id="ats-msg-reject" className="input resize-none h-28 font-mono text-sm"
                       placeholder="Type response details here..."
@@ -328,6 +434,14 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
               )}
             </div>
         </ModalDialog>
+      )}
+
+      {bulkOpen && (
+        <BulkDialog user={user} selected={chosen} templates={templates} onClose={() => setBulkOpen(false)}
+          onDone={moved => { for (const { a, stage } of moved) patch(a, movedTo(a, stage)); setSelected(new Set()) }} />
+      )}
+      {templatesOpen && (
+        <TemplatesDialog employerId={user.id} templates={templates} onClose={() => setTemplatesOpen(false)} onSaved={setTemplates} />
       )}
     </div>
   )

@@ -33,12 +33,12 @@ blindss/
 │   │   │   │                   Register (applicant, employer)
 │   │   │   └── register/       Applicant registration, one file per step (account, work profile,
 │   │   │                       finish), plus the step list and the frame around them
-│   │   ├── applicant/          Dashboard (Home), Profile (resume), Jobs
+│   │   ├── applicant/          Dashboard (Home, with the applicant's interviews), Profile (resume), Jobs
 │   │   │   └── profile/        The read-only resume and the Gmail confirmation box
 │   │   │                       (the edit form is ProfileScreen.tsx)
-│   │   ├── employer/           Dashboard, Post a Job, Applicants board
-│   │   │   └── applicants/     What an employer reviews in the applicant dialog: job fit,
-│   │   │                       accommodations
+│   │   ├── employer/           Dashboard, Post a Job, Applicants board, Reports
+│   │   │   └── applicants/     The applicant dialog's parts (job fit, accommodations, interview,
+│   │   │                       rating and notes, history), saved messages, updating several at once
 │   │   └── shared/             Messages (both roles): inbox with Messages, Unread, Pinned and Sent folders
 │   │       └── messages/       Folder list, conversation list, one conversation
 │   │
@@ -67,6 +67,7 @@ blindss/
 │   │   │   ├── applications.ts       Applying, and application stages
 │   │   │   ├── notifications.ts      The bell
 │   │   │   ├── messages.ts           Inbox, conversations, pinning and deleting
+│   │   │   ├── ats.ts                Interviews and answers, employers' ratings and notes, saved messages
 │   │   │   └── index.ts              The `api` object the screens use
 │   │   ├── jobs/
 │   │   │   ├── matching.ts           When a job matches an applicant (skills, past work, location, visual category)
@@ -74,6 +75,10 @@ blindss/
 │   │   │   ├── job-fit.ts            The 0–100 job-fit score, its reasons, suggestions and ranking
 │   │   │   ├── skills.ts             Skills to search while typing, and recommended skills from job posts
 │   │   │   └── work-categories.ts    Kinds of work a job can be tagged with
+│   │   ├── ats/
+│   │   │   ├── interview.ts          Interview times, the choices offered, the calendar (.ics) file
+│   │   │   ├── templates.ts          Starter saved messages, filling in {name} {job} {company}
+│   │   │   └── reports.ts            Hiring report figures and the applicants spreadsheet (CSV)
 │   │   ├── job-search.ts       Job search in plain English or Filipino: filters + BM25 ranking
 │   │   ├── documents/
 │   │   │   ├── legal.ts              Privacy Notice and Terms text, their versions, and consent
@@ -133,6 +138,8 @@ blindss/
 | How the job-fit score is worked out, or its weights | `src/lib/jobs/job-fit.ts` |
 | Words the job search understands (synonyms, Filipino, places) | `src/lib/job-search.ts` |
 | Add a kind of work | `src/lib/jobs/work-categories.ts` |
+| Interviews, ratings and notes, saved messages | `src/lib/api/ats.ts`, `src/screens/employer/applicants/` |
+| Hiring report figures | `src/lib/ats/reports.ts` |
 | A Filipino translation | `src/lib/i18n/fil.ts` (then run `python scripts/i18n-keys.py src src/lib/i18n/fil.ts`) |
 | A page's address (`/jobs`, …) | `src/lib/routes.ts` |
 | A step of applicant registration | `src/screens/auth/register/` (order and names in `steps.ts`) |
@@ -269,6 +276,34 @@ Setup: in Google Cloud, APIs & Services → Credentials, make an OAuth client ID
 `http://localhost:8443`) under Authorized JavaScript origins. Put its Client ID in
 `src/lib/google.ts` and set it as the `GOOGLE_CLIENT_ID` secret of the email function.
 While `src/lib/google.ts` has none, the button is not shown.
+
+## Applicant tracking (employer Applicants page and Reports)
+
+The Applicants page is a full applicant tracking system:
+
+- **Board:** the five stages as columns; search by name, skill or place; filter by job and
+  by fit level; order each column by fit, newest, the employer's rating or soonest interview.
+  There is no filter by type of visual disability, on purpose (RA 7277).
+- **Applicant dialog:** profile, job fit with reasons, accommodations, then **Interview**
+  (set, change or cancel: date, time, length, phone, video or on-site, link or address,
+  details), **Your rating and notes** (1–5 and private notes), and **History** (each stage
+  with its date, the interview and the applicant's answer).
+- **Setting an interview** moves the application to Interviewing and sends the applicant
+  one notice and one message with the details. On Home the applicant sees it with
+  **Confirm**, **Ask for another time** (with a note) and **Add to my calendar** (an .ics
+  file with a reminder an hour before). Their answer reaches the employer the same way.
+- **Several at once:** tick applicants on the board, then **Update selected…** moves them
+  to a stage, sends each a message, or both. Each is told as when moved one by one.
+- **Saved messages:** starters for review, offer, not selected and more information,
+  which the employer can change. `{name}`, `{job}` and `{company}` are filled in.
+- **Reports** (`/employer/reports`): applications, interviews, hires, average time to
+  hire and average fit, overall and per job, and every application as a spreadsheet.
+  Disability type is left out of every figure and of the spreadsheet.
+
+Each row is written by one side only: `interview:` and `ats_review:` by the employer,
+`interview_reply:` by the applicant (it counts only while it names the current interview),
+`ats_templates:` by the employer. Stage history is kept on the application from
+November 2026; older applications show only their date applied and current stage.
 
 ## Forgot password
 

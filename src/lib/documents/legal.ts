@@ -27,8 +27,8 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '2.2',
-  effective: 'October 30, 2026',
+  version: '2.3',
+  effective: 'November 28, 2026',
   summary: 'This notice explains what personal data Blind Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173).',
   sections: [
     {
@@ -45,7 +45,9 @@ const PRIVACY: LegalDoc = {
         'Applicants: your name, the username you sign in with (no email is needed) or your Gmail if you signed up with Google, mobile number, gender if you give it, type of visual disability, skills, city or province, education, work experience, assistive technology, preferred work setup, the workplace accommodations you would ask for, languages, your "About me" text, and a profile photo if you add one (employers see it when you apply).',
         'Employers: your company name, your Gmail address, and the jobs you post.',
         'If you use Sign in with Google: Google tells us your Gmail address, that it is yours, and your first and last name, which fill in the registration form for you to check. We never see your Google password. An account made this way has no Blind Jobs password until you set one with "Forgot your password?".',
-        'Everyone: your password, the messages you send, the jobs you apply to, and the stage of each application.',
+        'Everyone: your password, the messages you send, the jobs you apply to, and the stage of each application, with the date it reached each stage.',
+        'Interviews: when an employer sets an interview, its time, kind (phone, video or on-site), place or link and details, and your answer to it (confirmed, or a request for another time with your note).',
+        'Employers\' notes: an employer may give each application a rating from 1 to 5 and write private notes about it.',
         'Employers: when you register, a 6-digit code is emailed to your Gmail address to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
       ],
     },
@@ -80,6 +82,7 @@ const PRIVACY: LegalDoc = {
         'to tell an employer which accommodations an applicant would ask for, so the two can discuss them;',
         'to share an applicant\'s resume with the employers they apply to;',
         'to let applicants and employers message each other and follow each application;',
+        'to let employers set interviews, keep notes on applications and see reports of their own hiring;',
         'to notify you about your applications and about new jobs that match you.',
       ],
     },
@@ -92,6 +95,7 @@ const PRIVACY: LegalDoc = {
       body: [],
       items: [
         'An employer sees your full profile, including your disability type, contact details, the accommodations you would ask for, and your job-fit score for that job, only after you apply to one of that employer\'s jobs.',
+        'An employer\'s rating and notes on your application are seen only by that employer, not by other employers. Their hiring reports leave out your type of visual disability. You can ask us for a copy of what is written about you (see "Your rights").',
         'Other applicants cannot see your profile.',
         'Job posts and company names are shown to all applicants.',
         'Your data is stored with Supabase, a cloud database service. Its servers may be outside the Philippines.',

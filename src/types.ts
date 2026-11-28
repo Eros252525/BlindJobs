@@ -3,7 +3,7 @@ export type Role = 'applicant' | 'employer'
 export type Screen =
   | 'intro' | 'login' | 'register-applicant' | 'register-employer' | 'forgot-password'
   | 'dashboard' | 'profile' | 'jobs' | 'messages'
-  | 'emp-dashboard' | 'emp-post-job' | 'emp-applicants' | 'emp-messages'
+  | 'emp-dashboard' | 'emp-post-job' | 'emp-applicants' | 'emp-reports' | 'emp-messages'
 
 // `email` is what the user signs in with: an email address, or an applicant's username
 export interface User { id: string; role: Role; email: string; name: string }
@@ -40,7 +40,48 @@ export interface ApplicantProfile {
   updatedAt?: string
 }
 
-export interface Applicant { applicantId: string; jobId: string; jobTitle: string; stage: string; appliedAt: string; profile: ApplicantProfile | null; job?: Job | null }
+export interface Applicant {
+  applicantId: string; jobId: string; jobTitle: string; stage: string; appliedAt: string; profile: ApplicantProfile | null; job?: Job | null
+  /** Each stage the application entered, oldest first. Missing on applications saved before it was kept. */
+  history?: StageEvent[]
+  /** The interview the employer set, the applicant's answer to it, and the employer's private notes. */
+  interview?: Interview | null
+  reply?: InterviewReply | null
+  review?: ApplicantReview | null
+}
+
+// ── Applicant tracking (see lib/api/ats.ts) ──────────────────────────────────
+
+export interface StageEvent { stage: string; at: string }
+
+export type InterviewMode = 'Phone call' | 'Video call' | 'On-site'
+
+/** interview:<jobId>:<applicantId>, written only by the employer. A new one gets a new id. */
+export interface Interview {
+  id: string; jobId: string; applicantId: string; employerId: string
+  /** When it starts, as an ISO time. */
+  at: string
+  minutes: number
+  mode: InterviewMode
+  /** The phone number, video link or address. */
+  where: string
+  /** Anything else: who to ask for, what to bring, accommodations arranged. */
+  details: string
+  createdAt: string
+}
+
+/** interview_reply:<jobId>:<applicantId>, written only by the applicant; counts only while `interviewId` is the current interview. */
+export interface InterviewReply { interviewId: string; answer: 'confirmed' | 'another-time'; note: string; at: string }
+
+/** ats_review:<jobId>:<applicantId>: the employer's private rating (1–5) and notes. The applicant never sees them in the app. */
+export interface ApplicantReview { rating: number | null; notes: ReviewNote[] }
+export interface ReviewNote { id: string; text: string; at: string }
+
+/** A message an employer saves to reuse; {name}, {job} and {company} are filled in when used. */
+export interface MessageTemplate { id: string; name: string; text: string }
+
+/** An interview as the applicant sees it on Home. */
+export interface MyInterview { job: Job; interview: Interview; reply: InterviewReply | null }
 
 export interface Conversation { id: string; applicantId: string; employerId: string; applicantName: string; employerName: string; jobTitle: string; jobId?: string; createdAt?: string }
 
@@ -62,8 +103,10 @@ export interface InboxThread extends Conversation {
 // One row each, notification:<userId>:<time>:<id>. `read` is not stored; the API
 // works it out from notifications_seen:<userId> on load.
 // 'stage' = an employer moved the user's application; 'job' = a new job that matches
-// them; 'application' = someone applied to the employer's job.
-export interface AppNotification { id: string; type: 'stage' | 'job' | 'application'; jobId: string; stage?: string; text: string; createdAt: string; read: boolean }
+// them; 'application' = someone applied to the employer's job; 'interview' = an
+// interview was set, changed or cancelled (to the applicant), or answered (to the employer).
+export type NotificationType = 'stage' | 'job' | 'application' | 'interview'
+export interface AppNotification { id: string; type: NotificationType; jobId: string; stage?: string; text: string; createdAt: string; read: boolean }
 
 // `deleted`: the sender removed it for everyone; the text is gone and only the fact remains
 export interface Message { id: string; senderId: string; senderName: string; text: string; sentAt: string; deleted?: boolean }

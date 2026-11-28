@@ -11,6 +11,7 @@ import { suggestJobs } from '@/lib/jobs/job-fit'
 import { jobIsOpen } from '@/lib/jobs/job-post'
 import { Spinner } from '@/components/ui/Spinner'
 import type { ApplicantProfile, Conversation, Job, Screen, User } from '@/types'
+import { InterviewsSection } from './InterviewsSection'
 
 type MyApplication = { job: Job; stage: string }
 
@@ -135,6 +136,8 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
           </ul>
         </section>
       )}
+
+      <InterviewsSection user={user} reload={reload} />
 
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-4">
         {tiles.map(item => (

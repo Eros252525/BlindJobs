@@ -18,6 +18,7 @@ export const EMPLOYER_LINKS: NavLink[] = [
   { label: 'Dashboard', icon: '📊', target: 'emp-dashboard' },
   { label: 'Post a Job', icon: '➕', target: 'emp-post-job' },
   { label: 'Applicants', icon: '👥', target: 'emp-applicants' },
+  { label: 'Reports', icon: '📈', target: 'emp-reports' },
   { label: 'Messages', icon: '💬', target: 'emp-messages' },
 ]
 

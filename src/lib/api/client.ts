@@ -41,6 +41,13 @@ export async function kvList(prefix: string, newest?: number): Promise<any[]> {
   return (data || []).map(r => r.value)
 }
 
+/** Every row under a prefix, by the rest of its key: `kvListKeyed('interview:<jobId>:')` → applicantId → value. */
+export async function kvListKeyed(prefix: string): Promise<Map<string, any>> {
+  const { data, error } = await supabase.from(TABLE).select('key, value').like('key', `${prefix}%`)
+  if (error) throw new Error(error.message)
+  return new Map((data || []).map(r => [String(r.key).slice(prefix.length), r.value]))
+}
+
 // ── Storage layout ────────────────────────────────────────────────────────────
 // One table of key → JSON value. Anything several people add to is stored as one
 // row per item under a shared key prefix, so two people saving at the same moment
@@ -50,6 +57,12 @@ export async function kvList(prefix: string, newest?: number): Promise<any[]> {
 //   conversation_member:<userId>:<convId>   message:<convId>:<messageId>
 //   (applying for a job starts the conversation for it; see startApplicationThread)
 //   notification:<userId>:<time>:<id>
+//
+// Applicant tracking (ats.ts), one row per application, each written by one side only:
+//   interview:<jobId>:<applicantId>         the employer's interview (time, place)
+//   interview_reply:<jobId>:<applicantId>   the applicant's answer to it
+//   ats_review:<jobId>:<applicantId>        the employer's private rating and notes
+//   ats_templates:<employerId>              the employer's saved messages
 //
 // These used to be single rows holding a whole list (jobs:list,
 // job_applications:<jobId>, conversations:user:<userId>, messages:<convId>).

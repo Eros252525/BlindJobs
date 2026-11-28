@@ -7,10 +7,10 @@ import * as sr from '@/lib/a11y/screen-reader'
 import { toast } from '@/lib/toast'
 import { APPLICATION_UPDATE_EVENT, READ_STATE_EVENT } from '@/constants'
 import { useDismiss } from '@/hooks/useDismiss'
-import type { AppNotification, Conversation, Screen, UnreadMessage } from '@/types'
+import type { AppNotification, Conversation, Role, Screen, UnreadMessage } from '@/types'
 
-export function NavBell({ userId, onNavigate, msgScreen, updatesScreen, onOpenJob }: {
-  userId: string; onNavigate: (s: Screen) => void; msgScreen: Screen; updatesScreen: Screen
+export function NavBell({ userId, role, onNavigate, msgScreen, updatesScreen, onOpenJob }: {
+  userId: string; role: Role; onNavigate: (s: Screen) => void; msgScreen: Screen; updatesScreen: Screen
   onOpenJob?: (jobId: string) => void
 }) {
   const [msgCount, setMsgCount] = useState(0)
@@ -112,10 +112,13 @@ export function NavBell({ userId, onNavigate, msgScreen, updatesScreen, onOpenJo
 
   const handleGoToMessages = () => { setOpen(false); onNavigate(msgScreen) }
   // A matched job opens ready to apply, and a new application opens that job's
-  // candidates; a stage change opens the applicant's list of applications.
+  // candidates; a stage change opens the applicant's list of applications. An
+  // interview opens the applicant's Home, where they answer it, and the employer's
+  // candidates for that job.
   const handleOpenUpdate = (n: AppNotification) => {
     setOpen(false)
-    if (n.type !== 'stage' && onOpenJob) onOpenJob(n.jobId)
+    const toHome = n.type === 'stage' || (n.type === 'interview' && role === 'applicant')
+    if (!toHome && onOpenJob) onOpenJob(n.jobId)
     else onNavigate(updatesScreen)
   }
 

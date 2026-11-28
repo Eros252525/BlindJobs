@@ -23,6 +23,7 @@ import { MessagesScreen } from './screens/shared/MessagesScreen'
 import { EmpDashboardScreen } from './screens/employer/EmpDashboardScreen'
 import { EmpPostJobScreen } from './screens/employer/EmpPostJobScreen'
 import { EmpApplicantsScreen } from './screens/employer/EmpApplicantsScreen'
+import { EmpReportsScreen } from './screens/employer/EmpReportsScreen'
 
 // Read once, before the first render, so a reload never flashes the welcome screen.
 // The address picks the screen (see lib/routes.ts); the bare "/" falls back to the
@@ -152,6 +153,7 @@ export default function App() {
         {screen === 'emp-dashboard' && user && <EmpDashboardScreen user={user} onNavigate={navigate} onViewCandidates={openCandidates} onEditJob={editJob} />}
         {screen === 'emp-post-job' && user && <EmpPostJobScreen key={jobFocus || 'new'} user={user} onNavigate={navigate} editJobId={jobFocus} />}
         {screen === 'emp-applicants' && user && <EmpApplicantsScreen user={user} initialJobId={jobFocus} />}
+        {screen === 'emp-reports' && user && <EmpReportsScreen user={user} onOpenJob={openCandidates} />}
         {screen === 'emp-messages' && user && <MessagesScreen user={user} />}
         </main>
       )}

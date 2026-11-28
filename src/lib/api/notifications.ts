@@ -1,6 +1,6 @@
 // The bell: what users are told, and which of it they have seen.
 import { jobMatch, type JobMatch } from '@/lib/jobs/matching'
-import type { ApplicantProfile, Job } from '@/types'
+import type { ApplicantProfile, Job, NotificationType } from '@/types'
 import { kvGet, kvList, kvSet } from './client'
 import { normalizeProfile } from './profile'
 
@@ -18,7 +18,7 @@ const STAGE_NOTICE: Record<string, (job: string) => string> = {
 const MAX_NOTIFICATIONS = 30
 
 // The time leads the key so the newest can be fetched without loading them all
-async function pushNotification(userId: string, n: { type: 'stage' | 'job' | 'application'; jobId: string; text: string; stage?: string }) {
+export async function pushNotification(userId: string, n: { type: NotificationType; jobId: string; text: string; stage?: string }) {
   const item = { id: crypto.randomUUID(), ...n, createdAt: new Date().toISOString() }
   await kvSet(`notification:${userId}:${item.createdAt}:${item.id}`, item)
 }

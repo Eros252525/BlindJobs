@@ -17,6 +17,7 @@ const PATHS: Record<Screen, string> = {
   'emp-dashboard': '/employer',
   'emp-post-job': '/employer/post-job',
   'emp-applicants': '/employer/applicants',
+  'emp-reports': '/employer/reports',
   'emp-messages': '/employer/messages',
 }
 

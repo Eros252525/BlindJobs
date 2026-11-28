@@ -1,8 +1,8 @@
 // Applying for a job, and following each application through its stages.
 import { incompleteProfileMessage, requiredProfileFields } from '@/lib/resume'
 import { missingFields } from '@/lib/validation'
-import type { Job, MyApplication } from '@/types'
-import { kvGet, kvList, kvSet } from './client'
+import type { Applicant, Job, MyApplication } from '@/types'
+import { kvGet, kvList, kvListKeyed, kvSet } from './client'
 import { normalizeProfile } from './profile'
 import { isOpen } from './jobs'
 import { createConversation, getConversations, sendMessage } from './messages'
@@ -33,7 +33,8 @@ export async function applyToJob(jobId: string, applicantId: string) {
   // Checked here as well as on the Jobs screen, so no way of applying gets round it.
   const missing = missingFields(requiredProfileFields(normalizeProfile(await kvGet(`applicant_profile:${applicantId}`))))
   if (missing.length) throw new Error(incompleteProfileMessage(missing))
-  const application = { applicantId, jobId, stage: 'New', appliedAt: new Date().toISOString() }
+  const appliedAt = new Date().toISOString()
+  const application = { applicantId, jobId, stage: 'New', appliedAt, history: [{ stage: 'New', at: appliedAt }] }
   await kvSet(`application:${jobId}:${applicantId}`, application)
   // Track applied jobs per applicant
   const applied = await kvGet(`applied_jobs:${applicantId}`) || { jobIds: [] }
@@ -82,23 +83,43 @@ export async function getApplicationStage(applicantId: string, jobId: string): P
 }
 
 // Every job, and every applicant's profile, fetched at once: one after another
-// took over four seconds for an employer with 17 jobs.
-export async function getEmployerApplicants(employerId: string) {
+// took over four seconds for an employer with 17 jobs. Interviews, replies and the
+// employer's notes come one list per job, not one read per applicant.
+export async function getEmployerApplicants(employerId: string): Promise<Applicant[]> {
   const empList = await kvGet(`employer_jobs:${employerId}`) || { ids: [] }
   const perJob = await Promise.all(empList.ids.map(async (jobId: string) => {
-    const [job, apps] = await Promise.all([kvGet(`job:${jobId}`), getJobApplications(jobId)])
-    return apps.map(app => ({ app, job, jobId }))
+    const [job, apps, interviews, replies, reviews] = await Promise.all([
+      kvGet(`job:${jobId}`), getJobApplications(jobId),
+      kvListKeyed(`interview:${jobId}:`), kvListKeyed(`interview_reply:${jobId}:`), kvListKeyed(`ats_review:${jobId}:`),
+    ])
+    return apps.map(app => ({
+      app, job, jobId,
+      interview: interviews.get(app.applicantId) ?? null,
+      reply: replies.get(app.applicantId) ?? null,
+      review: reviews.get(app.applicantId) ?? null,
+    }))
   }))
   const entries = perJob.flat()
   const profiles = await Promise.all(entries.map(e => kvGet(`applicant_profile:${e.app.applicantId}`)))
-  return entries.map((e, i) => ({ ...e.app, profile: profiles[i] && normalizeProfile(profiles[i]), jobTitle: e.job?.jobTitle || e.jobId, job: e.job }))
+  return entries.map((e, i) => ({
+    ...e.app, profile: profiles[i] && normalizeProfile(profiles[i]), jobTitle: e.job?.jobTitle || e.jobId, job: e.job,
+    interview: e.interview, reply: e.reply, review: e.review,
+  }))
 }
 
-export async function updateStage(jobId: string, applicantId: string, stage: string) {
+/**
+ * Moves an application to `stage`, adding it to the application's history. The
+ * applicant is told, unless `notify` is false: setting an interview tells them
+ * itself, in one notice with the time and place.
+ */
+export async function updateStage(jobId: string, applicantId: string, stage: string, notify = true) {
   const app = await getApplication(jobId, applicantId)
   if (!app) throw new Error('Not found')
-  const updated = { ...app, stage }
+  if (app.stage === stage) return app
+  // applications saved before history was kept start theirs from the application date
+  const history = app.history ?? [{ stage: 'New', at: app.appliedAt }]
+  const updated = { ...app, stage, history: [...history, { stage, at: new Date().toISOString() }] }
   await kvSet(`application:${jobId}:${applicantId}`, updated)
-  if (app.stage !== stage) await notifyStageChange(jobId, applicantId, stage)
+  if (notify) await notifyStageChange(jobId, applicantId, stage)
   return updated
 }

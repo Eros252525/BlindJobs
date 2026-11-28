@@ -1,5 +1,6 @@
 /* ═══ Readability floor for partially and legally blind users ═════════════════
-   Applies to every signed-in screen (main content, navbar and its menus). The
+   Applies to every signed-in screen (main content, navbar and its menus, and the
+   dialogs drawn over them, .app-dialog in ModalDialog). The
    screens were laid out with dense dashboard sizing (9–12px labels, light-grey
    secondary text, one-line truncation); this file lifts all of it to a floor
    that stays readable at low acuity, without touching each component:
@@ -11,47 +12,47 @@
    ════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── sizes ─── */
-:is(#main-content, .app-nav) :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) {
+:is(#main-content, .app-nav, .app-dialog) :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) {
   font-size: 0.875rem;      /* 14px */
   line-height: 1.35;
 }
-:is(#main-content, .app-nav) .text-xs {
+:is(#main-content, .app-nav, .app-dialog) .text-xs {
   font-size: 0.9375rem;     /* 15px */
   line-height: 1.45;
 }
-:is(#main-content, .app-nav) .text-sm {
+:is(#main-content, .app-nav, .app-dialog) .text-sm {
   font-size: 1rem;          /* 16px */
   line-height: 1.5;
 }
-:is(#main-content, .app-nav) .text-base {
+:is(#main-content, .app-nav, .app-dialog) .text-base {
   font-size: 1.0625rem;     /* 17px */
   line-height: 1.55;
 }
-#main-content .field-label {
+:is(#main-content, .app-dialog) .field-label {
   font-size: 1rem;
 }
-#main-content .input {
+:is(#main-content, .app-dialog) .input {
   font-size: 1rem;
 }
 /* .btn-primary sets its size inside the class, so the .text-sm floor above never
    reached it and it sat a size smaller than the secondary button next to it */
-#main-content .btn-primary {
+:is(#main-content, .app-dialog) .btn-primary {
   font-size: 1rem;
 }
 
 /* small uppercase labels: less tracking, so letters don't drift apart */
-:is(#main-content, .app-nav) .uppercase {
+:is(#main-content, .app-nav, .app-dialog) .uppercase {
   letter-spacing: 0.04em;
 }
 
 /* ─── colour: secondary text darker, never pale grey ─── */
-:is(#main-content, .app-nav) :is(.text-gray-400, .text-gray-500, .text-gray-600) {
+:is(#main-content, .app-nav, .app-dialog) :is(.text-gray-400, .text-gray-500, .text-gray-600) {
   color: #374151;           /* gray-700, 10.3:1 on white */
 }
-:is(#main-content, .app-nav) .text-gray-700 {
+:is(#main-content, .app-nav, .app-dialog) .text-gray-700 {
   color: #1f2937;           /* gray-800, 14.7:1 */
 }
-#main-content ::placeholder {
+:is(#main-content, .app-dialog) ::placeholder {
   color: #4b5563;           /* 7.6:1 */
   opacity: 1;
 }
@@ -67,7 +68,7 @@
 }
 
 /* ─── no truncation: wrap instead of hiding the end of a word ─── */
-#main-content .truncate,
+:is(#main-content, .app-dialog) .truncate,
 .app-nav .nav-dropdown .truncate {
   overflow: visible;
   white-space: normal;
