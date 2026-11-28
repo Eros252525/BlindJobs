@@ -139,6 +139,8 @@ export async function login(emailOrUsername: string, password: string, role: str
   const user = found ? await kvGet(`user:${found.entry.userId}`) : null
   // Support both hashed and legacy plaintext passwords
   if (!user || (user.password !== hashed && user.password !== password)) throw new Error(BAD_SIGN_IN())
+  // The Blind Jobs admin signs in from either account type
+  if (user.role === 'admin') return { id: user.id, role: 'admin' as const, email: user.username || user.email, name: 'Blind Jobs admin' }
   if (user.role !== role) {
     throw new Error(user.role === 'employer'
       ? t('This account is registered as an Employer. Select "Employer" and try again.')

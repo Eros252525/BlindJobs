@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as sr from './lib/a11y/screen-reader'
 import { useScreenChangeA11y } from './hooks/useScreenChangeA11y'
-import { APPLICANT_SCREENS, EMPLOYER_SCREENS } from './constants'
+import { ADMIN_SCREENS, APPLICANT_SCREENS, EMPLOYER_SCREENS } from './constants'
 import { loadSession, saveSession } from './lib/session'
 import { allowedScreen, homeFor, pathFor, screenAt } from './lib/routes'
 import { hasChosenLang, t, useLang } from './lib/i18n'
@@ -10,7 +10,7 @@ import type { GoogleSignUp, Screen, User } from './types'
 import { ToastContainer } from './components/toast/ToastContainer'
 import { AccessibilityBar } from './components/a11y/AccessibilityBar'
 import { LegalDialogHost } from './components/legal/LegalDialog'
-import { ApplicantNav, EmployerNav } from './components/nav/RoleNav'
+import { AdminNav, ApplicantNav, EmployerNav } from './components/nav/RoleNav'
 import { IntroScreen } from './screens/auth/IntroScreen'
 import { LoginScreen, type SignInWelcome } from './screens/auth/LoginScreen'
 import { ForgotPasswordScreen } from './screens/auth/ForgotPasswordScreen'
@@ -24,6 +24,7 @@ import { EmpDashboardScreen } from './screens/employer/EmpDashboardScreen'
 import { EmpPostJobScreen } from './screens/employer/EmpPostJobScreen'
 import { EmpApplicantsScreen } from './screens/employer/EmpApplicantsScreen'
 import { EmpReportsScreen } from './screens/employer/EmpReportsScreen'
+import { AdminVerifyScreen } from './screens/admin/AdminVerifyScreen'
 
 // Read once, before the first render, so a reload never flashes the welcome screen.
 // The address picks the screen (see lib/routes.ts); the bare "/" falls back to the
@@ -123,7 +124,8 @@ export default function App() {
 
   const isApplicant = APPLICANT_SCREENS.includes(screen)
   const isEmployer = EMPLOYER_SCREENS.includes(screen)
-  const isLoggedIn = isApplicant || isEmployer
+  const isAdmin = ADMIN_SCREENS.includes(screen)
+  const isLoggedIn = isApplicant || isEmployer || isAdmin
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -132,6 +134,7 @@ export default function App() {
       {isLoggedIn && <a href="#main-content" className="skip-link">{t('Skip to main content')}</a>}
       {isApplicant && user && <ApplicantNav active={screen} user={user} onNavigate={navigate} onOpenJob={openJob} />}
       {isEmployer && user && <EmployerNav active={screen} user={user} onNavigate={navigate} onOpenJob={openCandidates} />}
+      {isAdmin && user && <AdminNav active={screen} user={user} onNavigate={navigate} />}
 
       {!langChosen && !user && <LanguageScreen onChosen={() => setLangChosen(true)} />}
       {langChosen && screen === 'intro' && <IntroScreen onContinue={() => setScreen('login')} />}
@@ -155,6 +158,8 @@ export default function App() {
         {screen === 'emp-applicants' && user && <EmpApplicantsScreen user={user} initialJobId={jobFocus} />}
         {screen === 'emp-reports' && user && <EmpReportsScreen user={user} onOpenJob={openCandidates} />}
         {screen === 'emp-messages' && user && <MessagesScreen user={user} />}
+
+        {screen === 'admin-verify' && user && <AdminVerifyScreen user={user} />}
         </main>
       )}
 

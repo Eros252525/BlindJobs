@@ -1,7 +1,7 @@
 // Each screen's own address, so the browser's Back and Forward buttons move
 // between screens, a reload stays on the same one, and a screen can be bookmarked.
 // App.tsx keeps the address bar and the open screen in step (History API, no router).
-import { APPLICANT_SCREENS, EMPLOYER_SCREENS } from '@/constants'
+import { ADMIN_SCREENS, APPLICANT_SCREENS, EMPLOYER_SCREENS } from '@/constants'
 import type { Screen, User } from '@/types'
 
 const PATHS: Record<Screen, string> = {
@@ -19,6 +19,7 @@ const PATHS: Record<Screen, string> = {
   'emp-applicants': '/employer/applicants',
   'emp-reports': '/employer/reports',
   'emp-messages': '/employer/messages',
+  'admin-verify': '/admin',
 }
 
 export const SIGNED_OUT_SCREENS: Screen[] = ['intro', 'login', 'register-applicant', 'register-employer', 'forgot-password']
@@ -36,7 +37,7 @@ export function screenAt(pathname: string): Screen | null {
 }
 
 /** Where a signed-in user starts. */
-export const homeFor = (user: User): Screen => (user.role === 'employer' ? 'emp-dashboard' : 'dashboard')
+export const homeFor = (user: User): Screen => (user.role === 'admin' ? 'admin-verify' : user.role === 'employer' ? 'emp-dashboard' : 'dashboard')
 
 /**
  * The screen to show for a requested one: signed-out screens only when signed
@@ -45,6 +46,6 @@ export const homeFor = (user: User): Screen => (user.role === 'employer' ? 'emp-
  */
 export function allowedScreen(screen: Screen | null, user: User | null): Screen {
   if (!user) return screen && SIGNED_OUT_SCREENS.includes(screen) ? screen : screen ? 'login' : 'intro'
-  const mine = user.role === 'employer' ? EMPLOYER_SCREENS : APPLICANT_SCREENS
+  const mine = user.role === 'admin' ? ADMIN_SCREENS : user.role === 'employer' ? EMPLOYER_SCREENS : APPLICANT_SCREENS
   return screen && mine.includes(screen) ? screen : homeFor(user)
 }

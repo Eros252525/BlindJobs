@@ -34,11 +34,12 @@ blindss/
 │   │   │   └── register/       Applicant registration, one file per step (account, work profile,
 │   │   │                       finish), plus the step list and the frame around them
 │   │   ├── applicant/          Dashboard (Home, with the applicant's interviews), Profile (resume), Jobs
-│   │   │   └── profile/        The read-only resume and the Gmail confirmation box
-│   │   │                       (the edit form is ProfileScreen.tsx)
-│   │   ├── employer/           Dashboard, Post a Job, Applicants board, Reports
+│   │   │   └── profile/        The read-only resume, the Gmail confirmation box and the PWD ID
+│   │   │                       verification box (the edit form is ProfileScreen.tsx)
+│   │   ├── employer/           Dashboard (with business verification), Post a Job, Applicants board, Reports
 │   │   │   └── applicants/     The applicant dialog's parts (job fit, accommodations, interview,
 │   │   │                       rating and notes, history), saved messages, updating several at once
+│   │   ├── admin/              The admin's Verification requests page
 │   │   └── shared/             Messages (both roles): inbox with Messages, Unread, Pinned and Sent folders
 │   │       └── messages/       Folder list, conversation list, one conversation
 │   │
@@ -140,6 +141,7 @@ blindss/
 | Add a kind of work | `src/lib/jobs/work-categories.ts` |
 | Interviews, ratings and notes, saved messages | `src/lib/api/ats.ts`, `src/screens/employer/applicants/` |
 | Hiring report figures | `src/lib/ats/reports.ts` |
+| Verifying applicants and employers | `src/lib/verification.ts`, `src/lib/api/verification.ts`, `src/screens/admin/` |
 | A Filipino translation | `src/lib/i18n/fil.ts` (then run `python scripts/i18n-keys.py src src/lib/i18n/fil.ts`) |
 | A page's address (`/jobs`, …) | `src/lib/routes.ts` |
 | A step of applicant registration | `src/screens/auth/register/` (order and names in `steps.ts`) |
@@ -308,6 +310,32 @@ Each row is written by one side only: `interview:` and `ats_review:` by the empl
 `interview_reply:` by the applicant (it counts only while it names the current interview),
 `ats_templates:` by the employer. Stage history is kept on the application from
 November 2026; older applications show only their date applied and current stage.
+
+## Verification (applicants, employers, admin)
+
+Rules in `src/lib/verification.ts`; data in `src/lib/api/verification.ts`.
+
+- **Applicants** may send their PWD ID number, the city or municipality that issued it and
+  its expiry date (Profile page; Home reminds them). It is optional, and applying never waits
+  for it. Once approved, employers see "PWD ID verified" on the application. The number is
+  never shown to employers, and no photo of the ID is asked for or stored.
+- **Employers** send their registration (DTI, SEC or another office), its number, TIN and
+  business address (top of their dashboard). Until it is approved they cannot post
+  (`postJob` refuses), and their jobs count as closed for applicants (`getJobs` marks them
+  `employerVerified: false`, which `jobIsOpen` reads). Applicants who already applied still
+  see the job and their application. Applying to an unverified employer is refused.
+- **The admin** signs in on the normal sign-in page (either account type) and lands on
+  `/admin`, which lists the requests: Waiting, Verified, Not approved. Each has a link to
+  the record to check: DOH PWD Registry, DTI Business Name Search or Check with SEC (DOH
+  and SEC refuse automated visits, so they are opened by hand). Approving or rejecting
+  (with a reason) notifies the person. A verified status can be withdrawn the same way.
+  Admin accounts are `user:<id>` rows with `role: 'admin'`, made by hand, never by registering.
+
+Each person's request (`verify_request:<id>`) and the admin's decision (`verify_review:<id>`)
+are separate rows. A decision counts only for the request it was made on, so sending new
+details after a rejection makes the request wait again. Known limit, as for all data here:
+the database is opened with the public key, so these rows could be written by anyone who
+knows how; moving the decisions behind the email function (service key) closes that.
 
 ## Forgot password
 

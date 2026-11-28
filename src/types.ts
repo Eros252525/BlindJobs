@@ -1,18 +1,25 @@
 export type Role = 'applicant' | 'employer'
 
+// A signed-in account: an applicant, an employer, or the Blind Jobs admin who checks
+// verification requests (see lib/verification.ts). Admins never register.
+export type AccountRole = Role | 'admin'
+
 export type Screen =
   | 'intro' | 'login' | 'register-applicant' | 'register-employer' | 'forgot-password'
   | 'dashboard' | 'profile' | 'jobs' | 'messages'
   | 'emp-dashboard' | 'emp-post-job' | 'emp-applicants' | 'emp-reports' | 'emp-messages'
+  | 'admin-verify'
 
 // `email` is what the user signs in with: an email address, or an applicant's username
-export interface User { id: string; role: Role; email: string; name: string }
+export interface User { id: string; role: AccountRole; email: string; name: string }
 
 // Who Google's button proved, when no account uses their Gmail yet: registration
 // starts with these filled in, and `role` is the account type chosen on Sign in
 export interface GoogleSignUp { email: string; firstName: string; lastName: string; role: Role }
 
 export interface Job { id: string; employerId: string; companyName: string; jobTitle: string; skills: string; location: string; salary: string; jobType: string; experienceLevel: string; description: string; createdAt: string; status?: string; vacancies?: string; disabilityCategories?: string[]; listed?: boolean; deleted?: boolean
+  // Set by getJobs for applicants: false while the employer is not verified, which closes the job
+  employerVerified?: boolean
   // The kind of work, a WorkCategoryId
   workCategory?: string }
 
@@ -42,6 +49,8 @@ export interface ApplicantProfile {
 
 export interface Applicant {
   applicantId: string; jobId: string; jobTitle: string; stage: string; appliedAt: string; profile: ApplicantProfile | null; job?: Job | null
+  /** The admin has checked this applicant's PWD ID number (see lib/verification.ts). */
+  pwdVerified?: boolean
   /** Each stage the application entered, oldest first. Missing on applications saved before it was kept. */
   history?: StageEvent[]
   /** The interview the employer set, the applicant's answer to it, and the employer's private notes. */
@@ -105,7 +114,7 @@ export interface InboxThread extends Conversation {
 // 'stage' = an employer moved the user's application; 'job' = a new job that matches
 // them; 'application' = someone applied to the employer's job; 'interview' = an
 // interview was set, changed or cancelled (to the applicant), or answered (to the employer).
-export type NotificationType = 'stage' | 'job' | 'application' | 'interview'
+export type NotificationType = 'stage' | 'job' | 'application' | 'interview' | 'verification'
 export interface AppNotification { id: string; type: NotificationType; jobId: string; stage?: string; text: string; createdAt: string; read: boolean }
 
 // `deleted`: the sender removed it for everyone; the text is gone and only the fact remains

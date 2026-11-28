@@ -114,10 +114,10 @@ export function NavBell({ userId, role, onNavigate, msgScreen, updatesScreen, on
   // A matched job opens ready to apply, and a new application opens that job's
   // candidates; a stage change opens the applicant's list of applications. An
   // interview opens the applicant's Home, where they answer it, and the employer's
-  // candidates for that job.
+  // candidates for that job. A verification decision opens Home, which shows it.
   const handleOpenUpdate = (n: AppNotification) => {
     setOpen(false)
-    const toHome = n.type === 'stage' || (n.type === 'interview' && role === 'applicant')
+    const toHome = n.type === 'stage' || n.type === 'verification' || (n.type === 'interview' && role === 'applicant')
     if (!toHome && onOpenJob) onOpenJob(n.jobId)
     else onNavigate(updatesScreen)
   }

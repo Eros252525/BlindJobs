@@ -64,6 +64,10 @@ export async function kvListKeyed(prefix: string): Promise<Map<string, any>> {
 //   ats_review:<jobId>:<applicantId>        the employer's private rating and notes
 //   ats_templates:<employerId>              the employer's saved messages
 //
+// Verification (verification.ts; rules in lib/verification.ts), each written by one side only:
+//   verify_request:<userId>                 the PWD ID or business details the person sent
+//   verify_review:<userId>                  the admin's decision on them
+//
 // These used to be single rows holding a whole list (jobs:list,
 // job_applications:<jobId>, conversations:user:<userId>, messages:<convId>).
 // Those rows are still read, so data saved before the change keeps showing, but

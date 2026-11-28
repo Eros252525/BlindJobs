@@ -160,7 +160,7 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
                 <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-semibold shrink-0">{t('✓ Applied')}</span>
               )}
               {!isOpen(j) && (
-                <span className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full font-semibold shrink-0">{jobClosedLabel(j)}</span>
+                <span className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full font-semibold shrink-0">{t(jobClosedLabel(j))}</span>
               )}
             </div>
             <p className="text-xs text-gray-600 truncate">{j.companyName}</p>
@@ -277,6 +277,12 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
                 <div>
                   <h2 className="font-bold text-gray-900 text-lg">{selected.jobTitle}</h2>
                   <p className="text-sm text-gray-600">{selected.companyName} • {selected.location || t('Remote / Work from Home')}</p>
+                  {/* Checked by Blind Jobs with DTI or SEC (lib/verification.ts) */}
+                  <p className={`text-sm font-semibold ${selected.employerVerified ? 'text-green-800' : 'text-gray-700'}`}>
+                    {selected.employerVerified
+                      ? <><span aria-hidden="true">✓ </span>{t('Verified employer: Blind Jobs checked this business with DTI or SEC.')}</>
+                      : t('This employer is not verified yet, so it cannot take applications.')}
+                  </p>
                   {selected.createdAt && (
                     <p className="text-sm text-gray-700">
                       <time dateTime={selected.createdAt}>{t('Posted {when}', { when: timeAgo(selected.createdAt, now) })}</time>

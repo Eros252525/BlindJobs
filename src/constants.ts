@@ -4,6 +4,9 @@ export const APPLICANT_SCREENS: Screen[] = ['dashboard', 'profile', 'jobs', 'mes
 
 export const EMPLOYER_SCREENS: Screen[] = ['emp-dashboard', 'emp-post-job', 'emp-applicants', 'emp-reports', 'emp-messages']
 
+// The Blind Jobs admin's screens (English only, like the employer's)
+export const ADMIN_SCREENS: Screen[] = ['admin-verify']
+
 export const KANBAN_COLS = ['New', 'Reviewed', 'Interviewing', 'Hired', 'Rejected']
 
 // Fired on window by the notification bell when a new update arrives (an
@@ -29,4 +32,5 @@ export const SCREEN_LABELS: Partial<Record<Screen, string>> = {
   'emp-applicants': 'Applicant tracking board.',
   'emp-reports': 'Hiring reports.',
   'emp-messages': 'Messages.',
+  'admin-verify': 'Verification requests.',
 }

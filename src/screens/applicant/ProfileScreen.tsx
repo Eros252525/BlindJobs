@@ -13,6 +13,7 @@ import { SkillPicker } from '@/components/ui/SkillPicker'
 import { Spinner } from '@/components/ui/Spinner'
 import type { ApplicantProfile, User, WorkExperience } from '@/types'
 import { EmailConfirm } from './profile/EmailConfirm'
+import { PwdIdVerification } from './profile/PwdIdVerification'
 import { ResumeView } from './profile/ResumeView'
 
 type P = ApplicantProfile
@@ -170,7 +171,10 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
       setProfile(next); setSendCodeNow(false)
     }
     return <ResumeView profile={profile} skills={skills.filter(Boolean)} onEdit={() => switchTo('edit')}
-      top={confirmEmail ? <EmailConfirm key={profile.email} userId={user.id} email={profile.email!} sendNow={sendCodeNow} onConfirmed={confirmed} /> : undefined} />
+      top={<>
+        {confirmEmail && <EmailConfirm key={profile.email} userId={user.id} email={profile.email!} sendNow={sendCodeNow} onConfirmed={confirmed} />}
+        <PwdIdVerification user={user} name={[profile.firstName, profile.lastName].filter(Boolean).join(' ') || user.name} />
+      </>} />
   }
 
   const set = <K extends keyof P>(k: K, v: P[K]) => setProfile(p => ({ ...p, [k]: v }))

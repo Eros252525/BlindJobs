@@ -27,7 +27,7 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '2.4',
+  version: '2.5',
   effective: 'November 29, 2026',
   summary: 'This notice explains what personal data Blind Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173).',
   sections: [
@@ -48,6 +48,7 @@ const PRIVACY: LegalDoc = {
         'Everyone: your password, the messages you send, the jobs you apply to, and the stage of each application, with the date it reached each stage.',
         'Interviews: when an employer sets an interview, its time, kind (phone, video or on-site), place or link and details, and your answer to it (confirmed, or a request for another time with your note).',
         'Employers\' notes: an employer may give each application a rating from 1 to 5 and write private notes about it.',
+        'Verification, if you send it: applicants, your PWD ID number, the city or municipality that issued it, and its expiry date; employers, your business registration (DTI, SEC or another office), its number, your TIN and business address. We also keep whether it was approved, when, and the reason if it was not. We never ask for or keep a photo of your ID.',
         'Everyone who registers with a Gmail address: a 6-digit code is emailed to it to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
       ],
     },
@@ -83,6 +84,7 @@ const PRIVACY: LegalDoc = {
         'to share an applicant\'s resume with the employers they apply to;',
         'to let applicants and employers message each other and follow each application;',
         'to let employers set interviews, keep notes on applications and see reports of their own hiring;',
+        'to check that applicants are persons with disabilities and that employers are registered businesses, so that job seekers are protected from fake job posts and employers can trust who applies;',
         'to notify you about your applications and about new jobs that match you.',
       ],
     },
@@ -96,6 +98,7 @@ const PRIVACY: LegalDoc = {
       items: [
         'An employer sees your full profile, including your disability type, contact details (your mobile number, and the Gmail you sign in with), the accommodations you would ask for, and your job-fit score for that job, only after you apply to one of that employer\'s jobs.',
         'An employer\'s rating and notes on your application are seen only by that employer, not by other employers. Their hiring reports leave out your type of visual disability. You can ask us for a copy of what is written about you (see "Your rights").',
+        'Your verification details are seen only by the Blind Jobs staff who check them against the government\'s records (the DOH Philippine Registry for Persons with Disabilities, DTI or SEC). Employers see only whether an applicant\'s PWD ID is verified, not the number. Applicants see whether an employer is verified.',
         'Other applicants cannot see your profile.',
         'Job posts and company names are shown to all applicants.',
         'Your data is stored with Supabase, a cloud database service. Its servers may be outside the Philippines.',
@@ -139,8 +142,8 @@ const PRIVACY: LegalDoc = {
 const TERMS: LegalDoc = {
   id: 'terms',
   title: 'Terms and Conditions',
-  version: '1.0',
-  effective: 'October 12, 2026',
+  version: '1.1',
+  effective: 'November 29, 2026',
   summary: 'These are the rules for using Blind Jobs, for applicants and for employers.',
   sections: [
     {
@@ -161,6 +164,7 @@ const TERMS: LegalDoc = {
       heading: 'For applicants',
       body: [
         'Keep your resume truthful.',
+        'If you send a PWD ID number for verification, it must be your own valid PWD ID.',
         'When you apply to a job, your profile is shared with that employer so they can consider you.',
       ],
     },
@@ -168,6 +172,7 @@ const TERMS: LegalDoc = {
       heading: 'For employers',
       body: [],
       items: [
+        'Before posting, send your business registration for verification. Applicants see your jobs only once Blind Jobs has checked it. The details must be true and belong to the business you hire for.',
         'Post only real job openings, with honest details about the pay, location and duties.',
         'Do not ask applicants for money.',
         'Do not discriminate against an applicant because of their disability. The Magna Carta for Persons with Disability (Republic Act No. 7277) protects their right to equal opportunity in employment.',
@@ -187,7 +192,7 @@ const TERMS: LegalDoc = {
     },
     {
       heading: 'Removing accounts or posts',
-      body: ['We may remove a job post, or suspend an account, that breaks these terms.'],
+      body: ['We may remove a job post, withdraw a verification, or suspend an account that breaks these terms or whose details turn out to be false.'],
     },
     {
       heading: 'Your privacy',

@@ -8,6 +8,7 @@ import { deleteOldHealthAnswers } from './health'
 import { getJobs, postJob, updateJob, getEmployerJobs, updateJobStatus, deleteJob } from './jobs'
 import { applyToJob, getAppliedJobs, getMyApplications, getApplicationStage, getEmployerApplicants, updateStage } from './applications'
 import { getNotifications, markNotificationsRead } from './notifications'
+import { getVerification, submitVerification, getVerificationQueue, reviewVerification } from './verification'
 import { scheduleInterview, cancelInterview, replyToInterview, getMyInterviews, saveReview, getTemplates, saveTemplates, messageApplicant } from './ats'
 import { getConversations, createConversation, getMessages, getMessagesFor, deleteMessageForEveryone, deleteMessagesForMe, deleteConversationsForMe, sendMessage, getUnreadMessages, getInbox, getDeletedConversationJobIds, setConversationsPinned, markAllConversationsRead, markConversationRead } from './messages'
 
@@ -24,4 +25,5 @@ export const api = {
   getMessagesFor, deleteMessageForEveryone, deleteMessagesForMe, deleteConversationsForMe, getDeletedConversationJobIds,
   getNotifications, markNotificationsRead,
   scheduleInterview, cancelInterview, replyToInterview, getMyInterviews, saveReview, getTemplates, saveTemplates, messageApplicant,
+  getVerification, submitVerification, getVerificationQueue, reviewVerification,
 }

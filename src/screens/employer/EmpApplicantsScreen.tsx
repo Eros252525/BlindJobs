@@ -260,8 +260,13 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                           </span>
                         )}
                         {a.profile?.disabilityType && (
-                          <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 text-[10px] px-2 py-0.5 rounded-full border border-blue-200">
+                          <span className="inline-flex items-center gap-1 mr-1 mb-1 bg-blue-50 text-blue-700 text-[10px] px-2 py-0.5 rounded-full border border-blue-200">
                             <span aria-hidden="true">♿</span> {a.profile.disabilityType}
+                          </span>
+                        )}
+                        {a.pwdVerified && (
+                          <span className="inline-flex items-center gap-1 mb-1 bg-green-50 text-green-800 text-[10px] px-2 py-0.5 rounded-full border border-green-700 font-semibold">
+                            <span aria-hidden="true">✓</span> PWD ID verified
                           </span>
                         )}
                         {a.interview && (a.stage === 'Interviewing') && (
@@ -309,7 +314,10 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
               <div className="bg-gray-50 rounded-lg px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm mb-4">
                 <div><span className="font-semibold">Email:</span> <span className="text-gray-700">{/* an applicant who signs in with a username added any email only for password resets */}
                   {(!modal.profile?.username && modal.profile?.email) || 'Not shared. Reach this applicant in Messages or by phone.'}</span></div>
-                <div><span className="font-semibold">Disability:</span> <span className="text-gray-700">{modal.profile?.disabilityType || '—'}</span></div>
+                <div><span className="font-semibold">Disability:</span> <span className="text-gray-700">{modal.profile?.disabilityType || '—'}</span>{' '}
+                  {modal.pwdVerified
+                    ? <span className="font-semibold text-green-800">(<span aria-hidden="true">✓ </span>PWD ID verified by Blind Jobs)</span>
+                    : <span className="text-gray-700">(PWD ID not verified yet)</span>}</div>
                 <div><span className="font-semibold">Phone:</span> <span className="text-gray-700">{formatMobile(modal.profile?.mobile) || '—'}</span></div>
                 <div><span className="font-semibold">Location:</span> <span className="text-gray-700">{modal.profile?.location || '—'}</span></div>
                 <div className="sm:col-span-2"><span className="font-semibold">Skills:</span> <span className="text-gray-700">{(modal.profile?.skills || []).filter(Boolean).join(', ') || '—'}</span></div>

@@ -22,6 +22,10 @@ export const EMPLOYER_LINKS: NavLink[] = [
   { label: 'Messages', icon: '💬', target: 'emp-messages' },
 ]
 
+export const ADMIN_LINKS: NavLink[] = [
+  { label: 'Verification', icon: '🛡️', target: 'admin-verify' },
+]
+
 export const EMPLOYER_MENU: NavLink[] = [
   { label: 'Dashboard', icon: '📊', target: 'emp-dashboard' },
   { label: 'Post a Job', icon: '➕', target: 'emp-post-job' },

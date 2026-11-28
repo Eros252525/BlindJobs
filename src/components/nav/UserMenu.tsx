@@ -14,7 +14,7 @@ export function UserMenu({ user, onNavigate, items }: {
   const ref = useRef<HTMLDivElement>(null)
   const close = useCallback(() => setOpen(false), [])
   useDismiss(ref, open, close)
-  const roleLabel = user.role === 'employer' ? t('Employer') : t('Applicant')
+  const roleLabel = user.role === 'admin' ? 'Admin' : user.role === 'employer' ? t('Employer') : t('Applicant')
   const go = (s: Screen) => { setOpen(false); onNavigate(s) }
 
   return (
