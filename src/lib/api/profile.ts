@@ -24,6 +24,9 @@ export function normalizeProfile(p: any): ApplicantProfile {
   out.experience = (Array.isArray(p.experience) ? p.experience : [])
     .filter((x: any) => x && typeof x === 'object')
     .map((x: any) => ({ title: asText(x.title), company: asText(x.company), period: asText(x.period) }))
+  out.testedSkills = (Array.isArray(p.testedSkills) ? p.testedSkills : [])
+    .filter((r: any) => r && typeof r.skill === 'string' && Number.isFinite(r.wpm) && Number.isFinite(r.accuracy))
+  out.hiddenHires = asList(p.hiddenHires)
   return out
 }
 

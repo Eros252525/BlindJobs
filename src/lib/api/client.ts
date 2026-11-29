@@ -68,6 +68,9 @@ export async function kvListKeyed(prefix: string): Promise<Map<string, any>> {
 //   verify_request:<userId>                 the PWD ID or business details the person sent
 //   verify_review:<userId>                  the admin's decision on them
 //
+// resume_file:<applicantId>                 the applicant's own resume file, as a data URL
+//   (its name and size are on the profile, so lists never load the file itself)
+//
 // These used to be single rows holding a whole list (jobs:list,
 // job_applications:<jobId>, conversations:user:<userId>, messages:<convId>).
 // Those rows are still read, so data saved before the change keeps showing, but

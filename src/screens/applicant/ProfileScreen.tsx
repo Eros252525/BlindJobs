@@ -14,6 +14,9 @@ import { Spinner } from '@/components/ui/Spinner'
 import type { ApplicantProfile, User, WorkExperience } from '@/types'
 import { EmailConfirm } from './profile/EmailConfirm'
 import { PwdIdVerification } from './profile/PwdIdVerification'
+import { TypingCheck } from './profile/TypingCheck'
+import { ResumeImport } from './profile/ResumeImport'
+import type { Hire, TestedSkill } from '@/types'
 import { ResumeView } from './profile/ResumeView'
 
 type P = ApplicantProfile
@@ -77,6 +80,13 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
   const saved = useRef<{ profile: P; skills: string[] }>({ profile: {}, skills: [] })
   // element to focus after the next render (mode switch, added/removed experience)
   const pendingFocus = useRef<string | null>(null)
+  // What Blind Jobs vouches for on the resume: PWD ID verified, and jobs hired for here
+  const [pwdVerified, setPwdVerified] = useState(false)
+  const [hires, setHires] = useState<Hire[]>([])
+  useEffect(() => {
+    api.getVerification(user.id).then(v => setPwdVerified(v.status === 'approved')).catch(() => {})
+    api.getHires(user.id).then(setHires).catch(() => {})
+  }, [user.id])
 
   useEffect(() => {
     api.getProfile(user.id).then((p: P) => {
@@ -170,10 +180,38 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
       saved.current = { ...saved.current, profile: next }
       setProfile(next); setSendCodeNow(false)
     }
+    // A skills check result is saved straight to the profile; keep this page in step with it
+    const checked = ({ testedSkills, skills: s }: { testedSkills: TestedSkill[]; skills: string[] }) => {
+      const next = { ...profile, testedSkills, skills: s }
+      saved.current = { profile: { ...saved.current.profile, testedSkills, skills: s }, skills: s.filter(Boolean) }
+      setProfile(next); setSkills(s.filter(Boolean))
+    }
+    const hidden = new Set(profile.hiddenHires || [])
+    const toggleHire = async (jobId: string) => {
+      try {
+        const hiddenHires = await api.setHireHidden(user.id, jobId, !hidden.has(jobId))
+        saved.current = { ...saved.current, profile: { ...saved.current.profile, hiddenHires } }
+        setProfile(p => ({ ...p, hiddenHires }))
+        toast(hiddenHires.includes(jobId) ? t('Hidden from your resume.') : t('Shown on your resume again.'), 'success')
+      } catch (e: any) { toast(t("Couldn't save your resume: {reason}", { reason: e.message }), 'error') }
+    }
+    const removeFile = async () => {
+      try {
+        await api.removeResumeFile(user.id)
+        saved.current = { ...saved.current, profile: { ...saved.current.profile, resumeFile: null } }
+        setProfile(p => ({ ...p, resumeFile: null }))
+        toast(t('Your resume file was removed.'), 'success')
+        document.getElementById('pf-v-file')?.focus()
+      } catch (e: any) { toast(t("Couldn't remove the file: {reason}", { reason: e.message }), 'error') }
+    }
+    const downloadFile = () => api.downloadResumeFile(user.id).catch((e: any) => toast(e.message, 'error'))
     return <ResumeView profile={profile} skills={skills.filter(Boolean)} onEdit={() => switchTo('edit')}
+      onUpload={() => { pendingFocus.current = 'ri-file'; setMode('edit') }} onDownloadFile={downloadFile} onRemoveFile={removeFile}
+      proof={{ pwdVerified, hires: hires.filter(h => !hidden.has(h.jobId)) }} allHires={hires} onToggleHire={toggleHire}
       top={<>
         {confirmEmail && <EmailConfirm key={profile.email} userId={user.id} email={profile.email!} sendNow={sendCodeNow} onConfirmed={confirmed} />}
         <PwdIdVerification user={user} name={[profile.firstName, profile.lastName].filter(Boolean).join(' ') || user.name} />
+        <TypingCheck userId={user.id} tested={profile.testedSkills} onSaved={checked} />
       </>} />
   }
 
@@ -217,6 +255,13 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
           <PhotoField id="pf-photo" stacked name={[profile.firstName, profile.lastName].filter(Boolean).join(' ') || user.name}
             value={profile.photoUrl} onChange={(v) => set('photoUrl', v)} />
         </div>
+
+        <ResumeImport userId={user.id} profile={profile} skills={skills}
+          onApply={(next, nextSkills) => {
+            setProfile(next); setSkills(nextSkills)
+            // the attached file is saved at once; the rest waits for Save resume
+            if (next.resumeFile) saved.current = { ...saved.current, profile: { ...saved.current.profile, resumeFile: next.resumeFile } }
+          }} />
 
         <EditSection id="pf-sec-personal" title={t('Personal information')} hint={t('Names can be up to {n} characters each.', { n: NAME_MAX })}>
           {splitLastName && (

@@ -34,8 +34,9 @@ blindss/
 │   │   │   └── register/       Applicant registration, one file per step (account, work profile,
 │   │   │                       finish), plus the step list and the frame around them
 │   │   ├── applicant/          Dashboard (Home, with the applicant's interviews), Profile (resume), Jobs
-│   │   │   └── profile/        The read-only resume, the Gmail confirmation box and the PWD ID
-│   │   │                       verification box (the edit form is ProfileScreen.tsx)
+│   │   │   └── profile/        The read-only resume, the Gmail confirmation box, the PWD ID
+│   │   │                       verification box, the typing check, and "Fill in from your resume
+│   │   │                       file" (the edit form is ProfileScreen.tsx)
 │   │   ├── employer/           Dashboard (with business verification), Post a Job, Applicants board, Reports
 │   │   │   └── applicants/     The applicant dialog's parts (job fit, accommodations, interview,
 │   │   │                       rating and notes, history), saved messages, updating several at once
@@ -141,6 +142,9 @@ blindss/
 | Add a kind of work | `src/lib/jobs/work-categories.ts` |
 | Interviews, ratings and notes, saved messages | `src/lib/api/ats.ts`, `src/screens/employer/applicants/` |
 | Hiring report figures | `src/lib/ats/reports.ts` |
+| Reading an uploaded resume file | `src/lib/resume-import/` (`read-file.ts` gets the text, `parse.ts` picks out the fields) |
+| The typing check, or what it takes to pass | `src/lib/skills/typing-check.ts` |
+| The printable resume | `src/lib/resume-print.ts` |
 | Verifying applicants and employers | `src/lib/verification.ts`, `src/lib/api/verification.ts`, `src/screens/admin/` |
 | A Filipino translation | `src/lib/i18n/fil.ts` (then run `python scripts/i18n-keys.py src src/lib/i18n/fil.ts`) |
 | A page's address (`/jobs`, …) | `src/lib/routes.ts` |
@@ -310,6 +314,29 @@ Each row is written by one side only: `interview:` and `ats_review:` by the empl
 `interview_reply:` by the applicant (it counts only while it names the current interview),
 `ats_templates:` by the employer. Stage history is kept on the application from
 November 2026; older applications show only their date applied and current stage.
+
+## Resume: upload, proof, typing check, printing
+
+- **Upload.** On the Profile form, "Fill in from your resume file" takes a PDF, Word (.docx)
+  or text file up to 5 MB. It is read on the applicant's device: PDF.js for PDFs (loaded
+  only then), and the browser's own unzip for .docx. `parse.ts` finds sections by their
+  headings (English and Filipino) and known words (the skill vocabulary, assistive
+  technology, languages), then lists every skill, past job, school, training, summary and
+  mobile number it found with a tick box. Ticked items go into the form; nothing is saved
+  until Save resume. Scanned pictures have no text and are reported as such.
+- **Attaching.** Optionally the file is kept (`resume_file:<id>`, up to 2 MB; its name and
+  size are `resumeFile` on the profile). Employers the applicant applied to can download it.
+- **Proof.** "Verified by Blind Jobs" on the resume, in the employer's applicant window and
+  on the printout lists only what Blind Jobs vouches for: PWD ID verified, passed skills
+  checks, and jobs hired for through Blind Jobs (an employer moved the application to Hired;
+  `getHires`). The applicant can hide any of those jobs (`hiddenHires`). None of it depends
+  on the PWD ID being verified.
+- **Typing check.** One sentence, shown and spoken aloud on request; only the typing is
+  timed (first key to last), pasting is off. Passing takes 20 net words a minute at 90%
+  accuracy. The best result is kept on the profile (`testedSkills`); a passed skill is added
+  to the skills and counts in full in the job-fit score instead of a quarter.
+- **Printing.** "Download or print" opens a plain page (`resume-print.ts`) with real headings,
+  to print or save as PDF; employers have the same from the applicant window.
 
 ## Verification (applicants, employers, admin)
 

@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
-import { t } from '@/lib/i18n'
-import { fullDateTime, initials } from '@/lib/format'
+import { getLang, t } from '@/lib/i18n'
+import { formatDate, fullDateTime, initials } from '@/lib/format'
 import { formatMobile } from '@/lib/phone'
 import { fullName, resumeSections, yearsLabel } from '@/lib/resume'
-import type { ApplicantProfile } from '@/types'
+import { openPrintableResume } from '@/lib/resume-print'
+import { resultVars } from '@/lib/skills/typing-check'
+import type { ApplicantProfile, Hire, ResumeProof } from '@/types'
 
 const formatUpdated = (iso?: string) => (iso ? fullDateTime(iso) : '')
 
@@ -13,10 +15,18 @@ const formatUpdated = (iso?: string) => (iso ? fullDateTime(iso) : '')
  * the facts someone looks up (contact, skills, tools) sit in the side panel.
  * In the page's reading order the wide column comes first.
  */
-export function ResumeView({ profile, skills, onEdit, top }: {
+export function ResumeView({ profile, skills, onEdit, onUpload, onDownloadFile, onRemoveFile, top, proof, allHires, onToggleHire }: {
   profile: ApplicantProfile; skills: string[]; onEdit: () => void
+  /** Opens the form at "Fill in from your resume file". */
+  onUpload: () => void
+  onDownloadFile: () => void; onRemoveFile: () => void
   /** Shown above the resume, e.g. "Confirm your Gmail address". */
   top?: ReactNode
+  /** What Blind Jobs vouches for: PWD ID verified, and the hires shown on the resume. */
+  proof: ResumeProof
+  /** Every job hired for through Blind Jobs, shown or not, so each can be hidden or shown again. */
+  allHires: Hire[]
+  onToggleHire: (jobId: string) => void
 }) {
   const name = fullName(profile) || t('Your name')
   const updated = formatUpdated(profile.updatedAt)
@@ -26,6 +36,9 @@ export function ResumeView({ profile, skills, onEdit, top }: {
   const experience = (profile.experience ?? []).filter(x => x.title.trim() || x.company.trim())
   const trainings = (profile.trainings || '').split('\n').map(x => x.trim()).filter(Boolean)
   // Saved values (disability type, work setups) are English; shown in the chosen language
+  const tested = (profile.testedSkills ?? []).filter(r => r.passed)
+  const hidden = new Set(profile.hiddenHires ?? [])
+  const print = () => openPrintableResume({ ...profile, skills }, proof, t, getLang() === 'fil' ? 'fil' : 'en')
   const headline = [profile.disabilityType && t(profile.disabilityType), profile.location, (profile.workSetup ?? []).map(w => t(w)).join(` ${t('or')} `)].filter(Boolean)
 
   return (
@@ -49,9 +62,17 @@ export function ResumeView({ profile, skills, onEdit, top }: {
               {t('Saved')}{updated && <span className="text-gray-600 font-normal">· {t('last updated {when}', { when: updated })}</span>}
             </p>
           </div>
-          <button type="button" onClick={onEdit} className="btn-primary min-h-11 flex items-center gap-2 px-5">
-            <span aria-hidden="true">✎</span> {t('Edit resume')}
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={onEdit} className="btn-primary min-h-11 flex items-center gap-2 px-5">
+              <span aria-hidden="true">✎</span> {t('Edit resume')}
+            </button>
+            <button type="button" onClick={onUpload} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
+              <span aria-hidden="true">📄</span> {t('Upload resume file')}
+            </button>
+            <button type="button" onClick={print} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
+              <span aria-hidden="true">⬇️</span> {t('Download or print')}<span className="sr-only">{t('(opens in a new tab)')}</span>
+            </button>
+          </div>
         </header>
 
         {/* Only while something is missing: a finished resume does not need a full-width bar saying so */}
@@ -80,6 +101,25 @@ export function ResumeView({ profile, skills, onEdit, top }: {
             </ResumeSection>
 
             <ResumeSection id="pf-v-exp" title={t('Work experience')}>
+              {allHires.length > 0 && (
+                <ul className="space-y-4 mb-4">
+                  {allHires.map(h => (
+                    <li key={h.jobId} className={`border-l-4 pl-4 ${hidden.has(h.jobId) ? 'border-gray-400' : 'border-green-700'}`}>
+                      <p className="text-base font-semibold text-gray-900">{h.jobTitle}</p>
+                      <p className="text-sm text-gray-700">{[h.company, formatDate(h.hiredAt)].filter(Boolean).join(' · ')}</p>
+                      <p className={`text-sm font-semibold ${hidden.has(h.jobId) ? 'text-gray-700' : 'text-green-800'}`}>
+                        {hidden.has(h.jobId)
+                          ? t('Hidden from your resume. Employers do not see it.')
+                          : <><span aria-hidden="true">✓ </span>{t('Verified: hired through Blind Jobs')}</>}
+                      </p>
+                      <button type="button" onClick={() => onToggleHire(h.jobId)}
+                        className="mt-1 min-h-11 text-sm font-semibold text-[#1a4fa0] underline">
+                        {hidden.has(h.jobId) ? t('Show on my resume') : t('Hide from my resume')}<span className="sr-only">: {h.jobTitle}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {experience.length ? (
                 <ul className="space-y-4">
                   {experience.map((x, i) => (
@@ -89,7 +129,7 @@ export function ResumeView({ profile, skills, onEdit, top }: {
                     </li>
                   ))}
                 </ul>
-              ) : <Empty>{t('No work experience added.')}</Empty>}
+              ) : !allHires.length && <Empty>{t('No work experience added.')}</Empty>}
             </ResumeSection>
 
             <ResumeSection id="pf-v-edu" title={t('Education and training')}>
@@ -116,6 +156,32 @@ export function ResumeView({ profile, skills, onEdit, top }: {
           </div>
 
           <div className="space-y-7 min-w-0 bg-gray-50 rounded-xl border border-gray-200 p-5 self-start w-full">
+            <ResumeSection id="pf-v-verified" title={t('Verified by Blind Jobs')}>
+              {proof.pwdVerified || tested.length || proof.hires.length ? (
+                <ul className="space-y-2 text-sm text-gray-900">
+                  {proof.pwdVerified && <li><span aria-hidden="true" className="text-green-800">✓ </span>{t('PWD ID verified')}</li>}
+                  {tested.map(r => (
+                    <li key={r.skill}><span aria-hidden="true" className="text-green-800">✓ </span>
+                      {t('{skill} tested: {result}', { skill: t(r.skill), result: t('{wpm} words a minute, {pct}% accurate', resultVars(r)) })}</li>
+                  ))}
+                  {proof.hires.length > 0 && <li><span aria-hidden="true" className="text-green-800">✓ </span>{t('Hired through Blind Jobs: {n}', { n: proof.hires.length })}</li>}
+                </ul>
+              ) : <Empty>{t('Nothing yet. Verify your PWD ID or take the typing check above. Everything else on your resume is what you wrote.')}</Empty>}
+            </ResumeSection>
+
+            <ResumeSection id="pf-v-file" title={t('My resume file')}>
+              {profile.resumeFile ? (
+                <div className="space-y-2">
+                  <p className="text-base font-medium text-gray-900 break-all">{profile.resumeFile.name}</p>
+                  <p className="text-sm text-gray-700">{t('{size} KB, attached {date}. Employers you apply to can download it.', { size: Math.max(1, Math.round(profile.resumeFile.size / 1024)), date: formatDate(profile.resumeFile.uploadedAt) })}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={onDownloadFile} className="min-h-11 px-3 rounded-md border border-gray-500 bg-white text-sm font-semibold text-gray-800 hover:bg-gray-100">{t('Download')}<span className="sr-only">: {profile.resumeFile.name}</span></button>
+                    <button type="button" onClick={onRemoveFile} className="min-h-11 px-3 rounded-md border border-red-700 bg-white text-sm font-semibold text-red-800 hover:bg-red-50">{t('Remove')}<span className="sr-only">: {profile.resumeFile.name}</span></button>
+                  </div>
+                </div>
+              ) : <Empty>{t('None attached. Choose Upload resume file to add one and fill in your profile from it.')}</Empty>}
+            </ResumeSection>
+
             <ResumeSection id="pf-v-contact" title={t('Contact')}>
               <dl className="space-y-3">
                 {profile.email && <ResumeItem label={t('Email')} value={profile.email} />}
@@ -153,7 +219,7 @@ export function ResumeView({ profile, skills, onEdit, top }: {
 function ResumeSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="text-sm font-bold uppercase tracking-wider text-[#1a4fa0] pb-2 mb-3 border-b border-gray-200">{title}</h2>
+      <h2 id={id} tabIndex={-1} className="focus:outline-none text-sm font-bold uppercase tracking-wider text-[#1a4fa0] pb-2 mb-3 border-b border-gray-200">{title}</h2>
       {children}
     </section>
   )

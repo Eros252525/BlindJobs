@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
-import { stageColor } from '@/lib/format'
+import { formatDate, stageColor } from '@/lib/format'
 import { yearsLabel } from '@/lib/resume'
 import { formatMobile } from '@/lib/phone'
 import { fitLabel, jobFit } from '@/lib/jobs/job-fit'
 import { interviewWhen } from '@/lib/ats/interview'
 import { fillTemplate, STARTER_TEMPLATES } from '@/lib/ats/templates'
 import { toast } from '@/lib/toast'
+import { openPrintableResume } from '@/lib/resume-print'
+import { resultVars } from '@/lib/skills/typing-check'
 import { KANBAN_COLS } from '@/constants'
 import { useUpdateTick } from '@/hooks/useUpdateTick'
 import { ModalDialog } from '@/components/ui/ModalDialog'
 import { Spinner } from '@/components/ui/Spinner'
-import type { Applicant, Conversation, Job, MessageTemplate, User } from '@/types'
+import type { Applicant, Conversation, Hire, Job, MessageTemplate, User } from '@/types'
 import { FitAndAccommodations } from './applicants/FitAndAccommodations'
 import { InterviewPanel } from './applicants/InterviewPanel'
 import { ReviewPanel } from './applicants/ReviewPanel'
@@ -21,6 +23,9 @@ import { BulkDialog } from './applicants/BulkDialog'
 
 const keyOf = (a: Pick<Applicant, 'jobId' | 'applicantId'>) => `${a.jobId}:${a.applicantId}`
 const FIT_LEVELS = ['Strong fit', 'Good fit', 'Partial fit', 'Low fit']
+// English with {name} filled in: employer screens are English only
+const englishText = (en: string, vars?: Record<string, string | number>) => (vars ? en.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? '')) : en)
+
 const SORTS = { fit: 'Best fit first', newest: 'Newest first', rating: 'Your rating', interview: 'Interview soonest' } as const
 type Sort = keyof typeof SORTS
 
@@ -29,6 +34,8 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
   const [filter, setFilter] = useState('All Posted Jobs')
   const [jobs, setJobs] = useState<Job[]>([])
   const [modal, setModal] = useState<Applicant | null>(null)
+  // Jobs the open applicant was hired for through Blind Jobs (null while loading)
+  const [hires, setHires] = useState<Hire[] | null>(null)
   const [modalStep, setModalStep] = useState<'main' | 'hire' | 'reject' | 'discuss'>('main')
   const [responseMsg, setResponseMsg] = useState('')
   const [updating, setUpdating] = useState(false)
@@ -106,7 +113,11 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
   const movedTo = (a: Applicant, stage: string): Partial<Applicant> =>
     a.stage === stage ? {} : { stage, history: [...(a.history ?? [{ stage: 'New', at: a.appliedAt }]), { stage, at: new Date().toISOString() }] }
 
-  const openModal = (a: Applicant) => { setModal(a); setModalStep('main'); setResponseMsg('') }
+  const openModal = (a: Applicant) => {
+    setModal(a); setModalStep('main'); setResponseMsg('')
+    setHires(null)
+    api.getResumeProof(a.applicantId).then(p => setHires(p.hires)).catch(() => setHires([]))
+  }
   const closeModal = () => { setModal(null); setModalStep('main'); setResponseMsg('') }
 
   const handleStageChange = async (a: Applicant, stage: string) => {
@@ -325,6 +336,32 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                 <div className="sm:col-span-2"><span className="font-semibold">Experience:</span> <span className="text-gray-700">
                   {(modal.profile?.experience || []).filter(x => x.title).map(x => [x.title, x.company, yearsLabel(x.period)].filter(Boolean).join(', ')).join('; ') || 'None listed'}
                 </span></div>
+                {/* What Blind Jobs vouches for; everything else here is as the applicant wrote it */}
+                <div className="sm:col-span-2"><span className="font-semibold">Verified by Blind Jobs:</span>{' '}
+                  {hires === null ? <span className="text-gray-700">checking…</span> : (() => {
+                    const facts = [
+                      modal.pwdVerified ? 'PWD ID verified' : '',
+                      ...(modal.profile?.testedSkills || []).filter(r => r.passed).map(r => `${r.skill} tested: ${resultVars(r).wpm} words a minute, ${resultVars(r).pct}% accurate`),
+                      ...hires.map(h => `Hired as ${h.jobTitle}${h.company ? ` at ${h.company}` : ''} through Blind Jobs, ${formatDate(h.hiredAt)}`),
+                    ].filter(Boolean)
+                    return facts.length
+                      ? <ul className="mt-1 space-y-0.5 text-green-800 font-semibold">{facts.map(f => <li key={f}><span aria-hidden="true">✓ </span>{f}</li>)}</ul>
+                      : <span className="text-gray-700">nothing yet; the rest is as the applicant wrote it.</span>
+                  })()}
+                </div>
+                <div className="sm:col-span-2 flex flex-wrap gap-2">
+                  <button type="button" disabled={hires === null}
+                    onClick={() => modal.profile && openPrintableResume(modal.profile, { pwdVerified: !!modal.pwdVerified, hires: hires || [] }, englishText, 'en')}
+                    className="min-h-11 px-4 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] text-sm font-semibold hover:bg-blue-50 disabled:opacity-60">
+                    <span aria-hidden="true">⬇️</span> Print or save resume<span className="sr-only"> (opens in a new tab)</span>
+                  </button>
+                  {modal.profile?.resumeFile && (
+                    <button type="button" onClick={() => api.downloadResumeFile(modal.applicantId).catch((e: any) => toast(e.message, 'error'))}
+                      className="min-h-11 px-4 rounded-md border border-gray-500 bg-white text-gray-800 text-sm font-semibold hover:bg-gray-100">
+                      <span aria-hidden="true">📄</span> Download the applicant's own file ({modal.profile.resumeFile.name})
+                    </button>
+                  )}
+                </div>
                 <div className="sm:col-span-2"><span className="font-semibold">Assistive technology:</span> <span className="text-gray-700">{(modal.profile?.assistiveTech || []).join(', ') || '—'}</span></div>
                 <div><span className="font-semibold">Work setup:</span> <span className="text-gray-700">{(modal.profile?.workSetup || []).join(', ') || '—'}</span></div>
                 <div><span className="font-semibold">Languages:</span> <span className="text-gray-700">{(modal.profile?.languages || []).join(', ') || '—'}</span></div>

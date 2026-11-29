@@ -7,6 +7,7 @@
 // disability, which may not count against an applicant (Magna Carta for Persons
 // with Disability, RA 7277).
 import { isCommonSkill, isGoodMatch, jobSkillList, matchReason, relatedExperience, sameArea, skillMatch, skillMatches, skillWeight } from '@/lib/jobs/matching'
+import { passedSkills } from '@/lib/skills/typing-check'
 import type { ApplicantProfile, Job } from '@/types'
 
 export type FitPartId = 'skills' | 'setup' | 'location' | 'experience'
@@ -54,18 +55,24 @@ export function jobFit(job: Job, p: ApplicantProfile | null | undefined): JobFit
   const raw: (Omit<FitPart, 'earned' | 'max'> & { share: number })[] = []
 
   // Skills: the share of the job's listed skills that the applicant has, with
-  // common skills such as Typing counting a quarter as much (see skillWeight)
+  // common skills such as Typing counting a quarter as much (see skillWeight). A
+  // skill the applicant passed a Blind Jobs skills check for counts in full: it is
+  // proved, not only listed, so for that job it weighs as much as any other skill.
   const wanted = jobSkillList(job)
-  const mine = (profile.skills || []).filter(Boolean)
+  const tested = passedSkills(profile.testedSkills)
+  const mine = [...(profile.skills || []).filter(Boolean), ...tested]
   if (wanted.length) {
     const hits = wanted.filter(s => skillMatches(s, mine))
     const lacking = wanted.filter(s => !hits.includes(s))
-    const weigh = (list: string[]) => list.reduce((sum, s) => sum + skillWeight(s), 0)
+    const proved = hits.filter(s => skillMatches(s, tested))
+    const weightOf = (s: string) => (proved.includes(s) ? 1 : skillWeight(s))
+    const weigh = (list: string[]) => list.reduce((sum, s) => sum + weightOf(s), 0)
     raw.push({
       id: 'skills', label: 'Skills', share: weigh(hits) / weigh(wanted),
-      reason: hits.length
+      reason: (hits.length
         ? `${hits.length} of ${wanted.length} required skills match: ${hits.join(', ')}.`
-        : `None of the ${wanted.length} required skills are on the profile yet.`,
+        : `None of the ${wanted.length} required skills are on the profile yet.`)
+        + (proved.length ? ` Tested on Blind Jobs: ${proved.join(', ')}.` : ''),
       tip: lacking.length ? `Not on the profile: ${lacking.join(', ')}.` : undefined,
     })
   }

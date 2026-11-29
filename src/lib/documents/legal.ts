@@ -27,7 +27,7 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '2.5',
+  version: '2.6',
   effective: 'November 29, 2026',
   summary: 'This notice explains what personal data Blind Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173).',
   sections: [
@@ -49,6 +49,7 @@ const PRIVACY: LegalDoc = {
         'Interviews: when an employer sets an interview, its time, kind (phone, video or on-site), place or link and details, and your answer to it (confirmed, or a request for another time with your note).',
         'Employers\' notes: an employer may give each application a rating from 1 to 5 and write private notes about it.',
         'Verification, if you send it: applicants, your PWD ID number, the city or municipality that issued it, and its expiry date; employers, your business registration (DTI, SEC or another office), its number, your TIN and business address. We also keep whether it was approved, when, and the reason if it was not. We never ask for or keep a photo of your ID.',
+        'Your resume file, if you attach one, and the results of skills checks you take on Blind Jobs (for typing: words a minute and accuracy). When you choose a resume file to fill in your profile, it is read on your own device; only the items you tick are added, and the file itself is kept only if you choose to attach it.',
         'Everyone who registers with a Gmail address: a 6-digit code is emailed to it to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
       ],
     },
@@ -99,6 +100,7 @@ const PRIVACY: LegalDoc = {
         'An employer sees your full profile, including your disability type, contact details (your mobile number, and the Gmail you sign in with), the accommodations you would ask for, and your job-fit score for that job, only after you apply to one of that employer\'s jobs.',
         'An employer\'s rating and notes on your application are seen only by that employer, not by other employers. Their hiring reports leave out your type of visual disability. You can ask us for a copy of what is written about you (see "Your rights").',
         'Your verification details are seen only by the Blind Jobs staff who check them against the government\'s records (the DOH Philippine Registry for Persons with Disabilities, DTI or SEC). Employers see only whether an applicant\'s PWD ID is verified, not the number. Applicants see whether an employer is verified.',
+        'The employers you apply to also see your attached resume file, your passed skills checks, and the jobs you were hired for through Blind Jobs. You can hide any of those jobs from your resume, and remove your file, on the My Profile page.',
         'Other applicants cannot see your profile.',
         'Job posts and company names are shown to all applicants.',
         'Your data is stored with Supabase, a cloud database service. Its servers may be outside the Philippines.',

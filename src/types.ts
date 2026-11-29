@@ -45,6 +45,12 @@ export interface ApplicantProfile {
   // What the applicant asks an employer to arrange (choices in resume.ts)
   accommodations?: string[]
   updatedAt?: string
+  // Skills checks taken on Blind Jobs, best result per skill (see lib/skills/typing-check.ts)
+  testedSkills?: TestedSkill[]
+  // Jobs hired for through Blind Jobs that the applicant chose to leave off their resume
+  hiddenHires?: string[]
+  // The applicant's own resume file, if they attached one; the file itself is resume_file:<userId>
+  resumeFile?: ResumeFileInfo | null
 }
 
 export interface Applicant {
@@ -121,3 +127,15 @@ export interface AppNotification { id: string; type: NotificationType; jobId: st
 export interface Message { id: string; senderId: string; senderName: string; text: string; sentAt: string; deleted?: boolean }
 
 export interface UnreadMessage extends Message { convId: string; jobTitle: string }
+
+/** A skills check result: the best try at one skill. Only `passed` ones show on the resume. */
+export interface TestedSkill { skill: string; wpm: number; accuracy: number; passed: boolean; at: string }
+
+/** A job the applicant was hired for through Blind Jobs: the employer moved the application to Hired. */
+export interface Hire { jobId: string; jobTitle: string; company: string; hiredAt: string }
+
+/** What Blind Jobs itself vouches for on a resume. */
+export interface ResumeProof { pwdVerified: boolean; hires: Hire[] }
+
+/** About an attached resume file (the file is stored apart, as it is large). */
+export interface ResumeFileInfo { name: string; type: string; size: number; uploadedAt: string }
