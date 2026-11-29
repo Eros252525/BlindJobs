@@ -37,8 +37,11 @@ const HEADINGS: [Section, RegExp][] = [
   ['other', /^(references|character references|personal (information|details|data)|contact( information| details)?|hobbies|interests|affiliations)$/],
 ]
 
+// Headings set with wide letter spacing come out of some PDFs as "S K I L L S"
+const unspace = (s: string) => (/^(\S ){2,}\S$/.test(s.trim()) ? s.replace(/ /g, '') : s)
+
 const headingOf = (line: string): Section | null => {
-  const s = line.toLowerCase().replace(/[:•\-–—|*#_]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const s = unspace(line.trim()).toLowerCase().replace(/[:•\-–—|*#_]+/g, ' ').replace(/\s+/g, ' ').trim()
   if (!s || s.length > 40) return null
   return HEADINGS.find(([, re]) => re.test(s))?.[0] ?? null
 }
@@ -90,18 +93,19 @@ export function parseResume(text: string): ResumeFindings {
   }
   const all = lines.join('\n').toLowerCase()
 
-  // Skills: every known skill named anywhere, then short items listed under Skills
+  // Skills: the items listed under Skills first, as the applicant named them, then
+  // every known skill named anywhere else in the resume
   const known = [...new Set([...SKILL_CHOICES, ...SKILL_VOCABULARY])]
+  const knownByLower = new Map(known.map(s => [s.toLowerCase(), s]))
   const skills = new Map<string, string>()
-  for (const s of known) if (has(all, s)) skills.set(s.toLowerCase(), s)
-  for (const line of sections.skills) {
-    for (const part of line.split(/[,;|•●▪/]+/).map(clean)) {
-      const words = part.split(' ').length
-      if (part.length >= 2 && part.length <= 40 && words <= 4 && !/\d{4}/.test(part) && !skills.has(part.toLowerCase())) {
-        skills.set(part.toLowerCase(), part.replace(/^./, c => c.toUpperCase()))
-      }
-    }
+  const addSkill = (raw: string) => {
+    const s = tidySkill(raw)
+    const key = s.toLowerCase()
+    if (s.length < 2 || s.length > 40 || s.split(' ').length > 5 || /\d{4}/.test(s) || skills.has(key)) return
+    skills.set(key, knownByLower.get(key) ?? s.replace(/^./, c => c.toUpperCase()))
   }
+  for (const item of skillItems(sections.skills)) skillsIn(item).forEach(addSkill)
+  for (const s of known) if (has(all, s) && !skills.has(s.toLowerCase())) skills.set(s.toLowerCase(), s)
 
   const assistiveTech = AT_WORDS.filter(([, re]) => re.test(all)).map(([name]) => name).filter(n => ASSISTIVE_TECH.includes(n))
   const languages = LANGUAGES.filter(l => has(all, l) || (l === 'Filipino' && has(all, 'tagalog')))
@@ -139,6 +143,76 @@ export function parseResume(text: string): ResumeFindings {
     experience, trainings, about,
     mobile: (mobile && phMobile(mobile)) || '',
   }
+}
+
+// A sub-heading inside Skills ("PROFESSIONAL", "Technical skills:"), not a skill
+const SUBHEADING = /^(professional|technical|soft|hard|personal|interpersonal|computer|core|other|key)( skills)?:?$/i
+const openParens = (s: string) => (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length
+
+/**
+ * The Skills section as one entry per listed item. In a PDF a bullet that wraps onto a
+ * second line comes out as two lines ("Web Development (HTML," then "CSS, Basic
+ * JavaScript)"), so a line is joined to the one before when that one has bullets
+ * and this one does not, or when the one before is plainly unfinished: it ends with
+ * a comma, "&", "and", "/" or a dash, or leaves a bracket open.
+ */
+function skillItems(lines: string[]): string[] {
+  const bulleted = lines.some(l => BULLET.test(l) && /^[\s•●▪◦○■□►▶✓✔*·]/.test(l))
+  // Without bullet characters (drawn list markers), one word after a line that filled
+  // the column is the end of that line: "UI/UX and Web Design" then "Fundamentals"
+  const widest = Math.max(0, ...lines.map(l => l.trim().length))
+  let prevRaw = ''
+  const items: string[] = []
+  for (const raw of lines) {
+    const wrapped = !bulleted && prevRaw.length >= widest * 0.7 && prevRaw.split(/\s+/).length >= 3 && /^\S+$/.test(raw.trim())
+    prevRaw = raw.trim()
+    if (wrapped && items.length) { items[items.length - 1] += ` ${clean(raw)}`; continue }
+    const line = unspace(raw.trim())
+    if (!line || SUBHEADING.test(clean(line)) || (/^[A-Z\s]{4,30}$/.test(line) && line.split(/\s+/).length <= 2 && !knownSkillWord(line))) continue
+    const startsBullet = /^[\s•●▪◦○■□►▶✓✔*·-]/.test(line)
+    const prev = items[items.length - 1]
+    const unfinished = prev !== undefined && (/[,&/(\-–]$|\b(and|or|at)$/i.test(prev.trim()) || openParens(prev) > 0)
+    if (prev !== undefined && ((bulleted && !startsBullet) || unfinished || /^[a-z(]/.test(line))) items[items.length - 1] = `${prev} ${clean(line)}`
+    else items.push(clean(line))
+  }
+  return items
+}
+const knownSkillWord = (s: string) => SKILL_VOCABULARY.some(v => v.toLowerCase() === s.trim().toLowerCase())
+
+/**
+ * The skills in one listed item: split at commas, semicolons and bars outside
+ * brackets; "Web Development (HTML, CSS, Basic JavaScript)" gives Web Development,
+ * HTML, CSS and Basic JavaScript; a long item joined by "&" or "and" ("Microsoft
+ * Office & Technical Documentation") is two skills. A slash stays: "UI/UX" is one.
+ */
+function skillsIn(item: string): string[] {
+  const parts: string[] = []
+  let depth = 0, cur = ''
+  for (const ch of item) {
+    if (ch === '(') depth++
+    if (ch === ')') depth = Math.max(0, depth - 1)
+    if (depth === 0 && /[,;|•●▪]/.test(ch)) { parts.push(cur); cur = '' } else cur += ch
+  }
+  parts.push(cur)
+  const out: string[] = []
+  for (const part of parts.map(p => p.trim()).filter(Boolean)) {
+    const m = part.match(/^(.*?)\((.*)\)\s*$/)
+    const main = m ? m[1].trim() : part.replace(/[()]/g, '').trim()
+    const inside = m ? m[2].split(/[,;]/).map(s => s.trim()).filter(Boolean) : []
+    const words = main.split(/\s+/).length
+    const halves = words >= 4 ? main.split(/\s+(?:&|and)\s+/i) : [main]
+    out.push(...halves, ...inside)
+  }
+  return out
+}
+
+/** A listed skill without bullets, stray brackets or a level word: "Basic JavaScript" is JavaScript. */
+function tidySkill(s: string): string {
+  return clean(s)
+    .replace(/[()]/g, '')
+    .replace(/^(basic|advanced|intermediate|beginner|proficient in|proficiency in|knowledge of|skilled in|familiar with|fundamentals of)\s+/i, '')
+    .replace(/[.,:;&\-–\s]+$/, '')
+    .trim()
 }
 
 /** "Encoder at ABC Corp", "Encoder - ABC Corp", "Encoder, ABC Corp", "ABC Corp | Encoder" → [title, company]. */
