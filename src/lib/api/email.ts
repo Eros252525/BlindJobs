@@ -4,9 +4,7 @@
 // The Gmail password and the codes stay on the server; the browser only asks.
 import { t } from '@/lib/i18n'
 import type { GoogleSignUp, Role, User } from '@/types'
-import { kvDelete, supabase } from './client'
-
-const FUNCTION = 'blindjobs-email'
+import { FUNCTION, setSessionToken, supabase } from './client'
 
 /** The function's answer; throws its refusal in words to show. `offline` replaces the no-answer message. */
 async function call(action: string, body: Record<string, unknown>, offline?: string): Promise<any> {
@@ -32,8 +30,11 @@ export const sendEmailCode = (email: string) => call('send-code', { email })
 /** Checks the code; on success the address may be used to register. */
 export const verifyEmailCode = (email: string, code: string) => call('verify-code', { email, code })
 
-/** Removes the server's "this address was proved" mark once a profile email is confirmed with it. */
-export const clearEmailVerified = (email: string) => kvDelete(`email_verified:${email}`)
+/**
+ * Nothing to do any more: the server uses up its "this address was proved" mark itself
+ * when the profile saves the address as confirmed (gateway.ts, guardEmailVerified).
+ */
+export const clearEmailVerified = (_email: string) => Promise.resolve()
 
 /**
  * Emails "your account was just signed in to", to the account's email or its confirmed
@@ -77,5 +78,7 @@ export async function resetPassword(email: string, code: string, password: strin
 export async function signInWithGoogle(credential: string): Promise<{ user: User } | { newAccount: Omit<GoogleSignUp, 'role'> }> {
   const data = await call('google-sign-in', { credential },
     t('Could not reach Blind Jobs to finish signing in with Google. Check your internet connection and try again.'))
-  return data.newAccount ? { newAccount: data.newAccount } : { user: data.user }
+  if (data.newAccount) return { newAccount: data.newAccount }
+  setSessionToken(data.token)
+  return { user: data.user }
 }

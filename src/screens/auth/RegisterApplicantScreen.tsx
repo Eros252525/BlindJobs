@@ -87,7 +87,7 @@ export function RegisterApplicantScreen({ google, onRegistered, onLogin, onBack 
       // Not signed in here: the applicant signs in once with their Gmail and new password,
       // so they know it works before they need it. With Google there is nothing to try.
       if (google) onLogin(user)
-      else onRegistered(user.email)
+      else { await api.logout(); onRegistered(user.email) }
     } catch (e: any) {
       setError(created.current
         ? t('Your account was created, but some answers were not saved: {reason}. Choose Create my account to try again.', { reason: e.message })

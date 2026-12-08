@@ -11,10 +11,11 @@
 import type { Role } from '@/types'
 import { ACCESSIBILITY } from './accessibility-statement'
 
-// TODO before real users sign up: who legally runs Blind Jobs, and where a user
-// writes to use their privacy rights. Both appear in the documents below.
-const OPERATOR = '[name of the organisation that runs Blind Jobs]'
-const CONTACT = '[contact email address]'
+// Who runs Blind Jobs, and where a user writes to use their privacy rights. Blind Jobs
+// is a student thesis project; if it is ever run as a real service, name the
+// organisation and a contact address here and raise both documents' versions.
+const OPERATOR = 'Blind Jobs is a thesis project made by a group of BS Computer Science students for their thesis defense. It is not a registered company or a government service. The thesis team'
+const CONTACT = 'reply to any email Blind Jobs has sent you (codes, the welcome email or sign-in alerts all come from the Blind Jobs Gmail address)'
 
 export type LegalDocId = 'privacy' | 'terms' | 'accessibility'
 
@@ -27,15 +28,16 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '2.7',
+  version: '2.8',
   effective: 'December 8, 2026',
   summary: 'This notice explains what personal data Blind Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173).',
   sections: [
     {
       heading: 'Who is responsible for your data',
       body: [
-        `${OPERATOR} ("we") runs Blind Jobs and decides how your personal data is used. Under the law, this makes us the personal information controller.`,
-        `To ask a question or to use any of your rights, write to us at ${CONTACT}.`,
+        `${OPERATOR} ("we") runs it and decides how your personal data is used. Under the law, this makes us the personal information controller.`,
+        `To ask a question or to use any of your rights, ${CONTACT}.`,
+        'Your data is protected by sign-in: the server checks who is signed in before it shows or changes anything, and passwords are stored only in a scrambled form that cannot be turned back into the password.',
       ],
     },
     {
@@ -144,7 +146,7 @@ const PRIVACY: LegalDoc = {
 const TERMS: LegalDoc = {
   id: 'terms',
   title: 'Terms and Conditions',
-  version: '1.2',
+  version: '1.3',
   effective: 'December 8, 2026',
   summary: 'These are the rules for using Blind Jobs, for applicants and for employers.',
   sections: [
@@ -187,6 +189,7 @@ const TERMS: LegalDoc = {
     {
       heading: 'What Blind Jobs does and does not do',
       body: [
+        'Blind Jobs is a thesis project by BS Computer Science students, made for their thesis defense. It may change, or be shut down, after the defense.',
         'Blind Jobs connects applicants and employers. We do not guarantee that an applicant will be hired, or that an employer will find a candidate.',
         'Any job offer or employment contract is between the applicant and the employer.',
       ],
@@ -205,7 +208,7 @@ const TERMS: LegalDoc = {
     },
     {
       heading: 'Contact',
-      body: [`Questions about these terms can be sent to ${CONTACT}.`],
+      body: [`To ask about these terms, ${CONTACT}.`],
     },
   ],
 }

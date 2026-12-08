@@ -26,18 +26,28 @@
 //                without `role`, `login` is the email and finds the account by itself
 //   reset-password { role?, login, code, password }  checks the code, sets the new
 //                password; answers { role, login } of the account, for signing in
-//   google-sign-in { credential }  checks Google's ID token; answers { user } for the
-//                account that uses that Gmail, or { newAccount } when none does yet
+//   google-sign-in { credential }  checks Google's ID token; answers { user, token } for
+//                the account that uses that Gmail, or { newAccount } when none does yet
+//
+// Accounts and data (accounts.ts, gateway.ts); `session` is the token from signing in:
+//   login        { login, password, role }   answers { user, token }
+//   register     { role, email, password | google, consent, consentRecord, ...profile }
+//                answers { user, token }
+//   logout       { session }
+//   kv           { session, ops: [{ op: get|set|delete|list, key|prefix, value?, newest? }] }
+//                every read and write the app makes, each checked; answers { results }
+//   match-profiles { session, jobId }  the applicants a newly posted job may be announced to
 import nodemailer from 'npm:nodemailer@6.9.16'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { Refusal, db, drop, get, put, TABLE } from './store.ts'
+import { endAllSessions, endSession, hashPassword, login, register, sessionOf, signedIn } from './accounts.ts'
+import { matchProfiles, runBatch } from './gateway.ts'
 
-const TABLE = 'kv_store_6ad6397b'
 const CODE_MINUTES = 10
 const MAX_TRIES = 5
 const RESEND_SECONDS = 60
 const ALERT_SECONDS = 60
-
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+// Code emails one address (IP) may ask for in an hour, so nobody can use up the Gmail's daily sending limit
+const CODES_PER_HOUR = 10
 // Spaces removed: Google shows app passwords as "abcd efgh ijkl mnop", and a pasted
 // secret easily carries a stray space or line break
 const FROM = (Deno.env.get('GMAIL_USER') || '').replace(/\s/g, '')
@@ -55,22 +65,15 @@ const CORS = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
-class Refusal extends Error { constructor(message: string, public status = 400) { super(message) } }
-
-// ── storage (the same key → JSON table the app uses) ─────────────────────────
-
-async function get(key: string) {
-  const { data, error } = await db.from(TABLE).select('value').eq('key', key).maybeSingle()
-  if (error) throw new Error(error.message)
-  return data?.value ?? null
-}
-async function put(key: string, value: unknown) {
-  const { error } = await db.from(TABLE).upsert({ key, value })
-  if (error) throw new Error(error.message)
-}
-async function drop(key: string) {
-  const { error } = await db.from(TABLE).delete().eq('key', key)
-  if (error) throw new Error(error.message)
+/** At most CODES_PER_HOUR code emails or texts per hour from one IP address. */
+async function limitCodes(req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown'
+  const key = `send_limit:${ip}`
+  const now = Date.now()
+  const entry = await get(key)
+  const fresh = !entry || now - entry.since > 3_600_000
+  if (!fresh && entry.count >= CODES_PER_HOUR) throw new Refusal('Too many codes were asked for from this connection. Please try again in an hour.', 429)
+  await put(key, fresh ? { since: now, count: 1 } : { ...entry, count: entry.count + 1 })
 }
 
 // ── Gmail addresses (same rules as src/lib/gmail.ts) ──────────────────────────
@@ -239,12 +242,6 @@ function phMobile(input: unknown): string | null {
   return local && /^9\d{9}$/.test(local) ? local : null
 }
 
-// The same hash the app stores passwords with (src/lib/api/auth.ts)
-async function hashPassword(password: string) {
-  const buf = await crypto.subtle.digest('SHA-256', encoder.encode(password))
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('')
-}
-
 /**
  * The account using this email: one that signs in with it, or else an applicant who
  * has it on their profile (only once confirmed, with `confirmedOnly`).
@@ -345,6 +342,9 @@ async function resetPassword(body: Record<string, unknown>) {
   }
   await drop(key)
   await put(`user:${account.user.id}`, { ...account.user, password: await hashPassword(password), passwordChangedAt: new Date().toISOString() })
+  // Signed out everywhere, and the wrong-password count starts again
+  await endAllSessions(account.user.id)
+  await drop(`login_fail:${account.user.id}`).catch(() => {})
   // What the sign-in page fills in next: the right account type, and what they sign in with
   return { role: account.user.role, login: account.user.email || account.user.username }
 }
@@ -380,21 +380,14 @@ async function googleSignIn(credential: unknown, req: Request) {
     return { newAccount: { email, firstName: String(claims.given_name || ''), lastName: String(claims.family_name || '') } }
   }
 
-  const signIn: string = user.email || user.username
-  let name = signIn
   if (user.role === 'applicant') {
     const p = await get(`applicant_profile:${user.id}`)
-    if (p) {
-      name = `${p.firstName || ''} ${p.lastName || ''}`.trim() || signIn
-      // Google has just proved the profile's Gmail, so it counts as confirmed
-      if (String(p.email || '').trim().toLowerCase() === email && !p.emailVerified) await put(`applicant_profile:${user.id}`, { ...p, emailVerified: true })
-    }
-  } else {
-    name = (await get(`employer_profile:${user.id}`))?.companyName || signIn
+    // Google has just proved the profile's Gmail, so it counts as confirmed
+    if (p && String(p.email || '').trim().toLowerCase() === email && !p.emailVerified) await put(`applicant_profile:${user.id}`, { ...p, emailVerified: true })
   }
   // As with a password sign-in; never stops the sign-in
   await loginAlert(user.id, req).catch(e => console.error('Sign-in alert not sent:', e))
-  return { user: { id: user.id, role: user.role, email: signIn, name } }
+  return await signedIn(user)
 }
 
 // ── entry ─────────────────────────────────────────────────────────────────────
@@ -404,20 +397,27 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply({ error: 'Use POST.' }, 405)
   try {
     const body = await req.json()
-    if (body.action === 'google-sign-in') return reply({ ok: true, ...await googleSignIn(body.credential, req) })
-    if (body.action === 'reset-password') return reply({ ok: true, ...await resetPassword(body) })
     switch (body.action) {
-      case 'send-code': await sendCode(gmail(body.email)); break
+      case 'kv': return reply({ ok: true, results: await runBatch(await sessionOf(body.session), body.ops) })
+      case 'login': return reply({ ok: true, ...await login(body) })
+      case 'register': return reply({ ok: true, ...await register(body, gmail) })
+      case 'logout': await endSession(body.session); return reply({ ok: true })
+      case 'match-profiles': return reply({ ok: true, profiles: await matchProfiles(await sessionOf(body.session), body.jobId) })
+      case 'google-sign-in': return reply({ ok: true, ...await googleSignIn(body.credential, req) })
+      case 'reset-password': return reply({ ok: true, ...await resetPassword(body) })
+    }
+    switch (body.action) {
+      case 'send-code': { const email = gmail(body.email); await limitCodes(req); await sendCode(email); break }
       case 'verify-code': await verifyCode(gmail(body.email), body.code); break
       case 'login-alert': await loginAlert(body.userId, req); break
       case 'welcome': await welcome(body.userId); break
-      case 'send-reset': await sendReset(body); break
+      case 'send-reset': await limitCodes(req); await sendReset(body); break
       default: throw new Refusal('Unknown action.')
     }
     return reply({ ok: true })
   } catch (e) {
-    if (e instanceof Refusal) return reply({ error: e.message }, e.status)
+    if (e instanceof Refusal) return reply({ error: e.message, code: e.code }, e.status)
     console.error(e)
-    return reply({ error: 'The email could not be sent right now. Please try again in a minute.' }, 500)
+    return reply({ error: 'Blind Jobs could not do that right now. Please try again in a minute.' }, 500)
   }
 })

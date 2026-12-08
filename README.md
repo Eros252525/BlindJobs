@@ -116,7 +116,8 @@ blindss/
 │
 ├── scripts/i18n-keys.py        Lists English text that has no Filipino translation yet
 ├── supabase/functions/
-│   ├── blindjobs-email/        Email codes, password reset by email, sign-in alerts
+│   ├── blindjobs-email/        The server: sign-in and sessions (accounts.ts), every read and
+│   │                           write, checked (gateway.ts), email codes, password reset, alerts
 │   └── server/                 Edge function (backend, in progress)
 └── utils/supabase/info.tsx     Supabase project ID (auto-generated, do not edit)
 ```
@@ -215,6 +216,45 @@ Rules that keep this fair, and must survive any change:
   at the employer decides.
 - Nothing is timed, so nobody is marked down for listening instead of reading.
 
+## Security: the server checks every read and write
+
+The browser never touches the database. The table (`kv_store_6ad6397b`) gives the public
+key no rights at all; everything goes through the Edge Function `blindjobs-email`, which
+uses the service key and checks each request:
+
+- **Signing in** (`accounts.ts`) happens on the server. It answers a random session token,
+  kept for the browser tab (`src/lib/api/client.ts`); only its SHA-256 is stored
+  (`session:<hash>`), for 7 days. Signing out deletes it; a password reset deletes all of the
+  account's sessions. After 8 wrong passwords in a row an account waits 15 minutes.
+- **Passwords** are stored as PBKDF2-SHA-256 with a random salt. Older SHA-256 hashes (and
+  three passwords from before hashing) are replaced at the account's next sign-in.
+- **Every read and write** (`gateway.ts`) is checked against who is signed in. In short:
+  jobs are public; an applicant sees and changes their own data; an employer sees the
+  applicants who applied to their own jobs, and changes only their own jobs and those
+  applications; conversations and messages are seen by their two people; only the admin
+  approves PWD IDs; account rows, codes and sessions are never sent to the browser. The
+  header of `gateway.ts` lists every rule.
+- **Job alerts**: an employer's browser gets only skills, past job titles and location of
+  the applicants a new job could be announced to, never names or contact details.
+- The app sends its reads and writes in batches (one request for everything a screen asks
+  for at once), and the server loads each batch's rows in one or two queries.
+- Code emails: at most 10 an hour from one IP address (`send_limit:<ip>`).
+
+The table was locked on December 8, 2026 with this SQL (Supabase dashboard → SQL Editor);
+run it again if the table is ever re-created:
+
+```sql
+alter table public.kv_store_6ad6397b enable row level security;
+revoke all on table public.kv_store_6ad6397b from anon, authenticated;
+```
+
+To check: `node` a fetch of `…/rest/v1/kv_store_6ad6397b?select=key&limit=1` with the public
+key must answer an error or an empty list.
+
+Known limits, for a thesis project: the typing-check result is scored in the applicant's
+browser, so a determined applicant could save a better score; the admin's account is a row
+made by hand.
+
 ## Email: sign-up codes and sign-in alerts
 
 Applicants and employers both register with a **Gmail address** (`src/lib/gmail.ts`
@@ -235,8 +275,8 @@ A failed sign-in always says "Email, username or password is incorrect.", so the
 never tells anyone whether an account exists.
 
 Both are sent by the Edge Function `supabase/functions/blindjobs-email/`, through a
-Gmail account made for Blind Jobs. Until it is deployed, **employers cannot register**:
-the code cannot be sent. Applicants are not affected, and signing in still works.
+Gmail account made for Blind Jobs. The same function is the whole server (see Security),
+so nothing works until it is deployed.
 
 One-time setup (about 15 minutes):
 
@@ -358,9 +398,9 @@ Rules in `src/lib/verification.ts`; data in `src/lib/api/verification.ts`.
 
 Each person's request (`verify_request:<id>`) and the admin's decision (`verify_review:<id>`)
 are separate rows. A decision counts only for the request it was made on, so sending new
-details after a rejection makes the request wait again. Known limit, as for all data here:
-the database is opened with the public key, so these rows could be written by anyone who
-knows how; moving the decisions behind the email function (service key) closes that.
+details after a rejection makes the request wait again. The server lets only the applicant
+write their request and only the admin write a decision; employers see only whether a PWD
+ID is verified, never the number (`gateway.ts`).
 
 ## Forgot password
 

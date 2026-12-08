@@ -732,4 +732,8 @@ export const FIL: Record<string, string> = {
   "This PDF could not be opened. It may be damaged; try saving it again.": "Hindi mabuksan ang PDF na ito. Baka sira ito; subukang i-save ulit.",
   "This Word file could not be read. Try saving it again, or save it as PDF.": "Hindi mabasa ang Word file na ito. Subukang i-save ulit, o i-save bilang PDF.",
   "No text could be read from this file. It may be a scanned picture of a resume. Try a PDF or Word file made on a computer, or type your details below.": "Walang tekstong mabasa sa file na ito. Baka larawan ito ng na-scan na resume. Subukan ang PDF o Word file na ginawa sa computer, o i-type ang iyong mga detalye sa ibaba.",
+  "Your session has ended. Please sign in again.": "Natapos na ang iyong session. Mag-sign in ulit.",
+  "Too many wrong passwords. Wait 15 minutes, or use \"Forgot your password?\".": "Masyadong maraming maling password. Maghintay ng 15 minuto, o gamitin ang \"Nakalimutan ang password?\".",
+  "Email already registered": "May account na ang email na ito",
+  "Please confirm your Gmail address first, with the code we emailed to it.": "Kumpirmahin muna ang iyong Gmail address gamit ang code na ipinadala namin dito.",
 }

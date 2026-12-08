@@ -1,7 +1,7 @@
 // The bell: what users are told, and which of it they have seen.
 import { jobMatch, type JobMatch } from '@/lib/jobs/matching'
 import type { ApplicantProfile, Job, NotificationType } from '@/types'
-import { kvGet, kvList, kvSet } from './client'
+import { callServer, kvGet, kvList, kvSet } from './client'
 import { normalizeProfile } from './profile'
 
 // ── Notifications ─────────────────────────────────────────────────────────────
@@ -58,10 +58,12 @@ function jobMatchNotice(job: Job, m: JobMatch): string {
   return `New job: ${job.jobTitle} at ${job.companyName}. It matches ${why}.`
 }
 
-// Tells every applicant the new job suits (see jobMatch)
+// Tells every applicant the new job suits (see jobMatch). The server sends only what the
+// matching needs, without names or contact details, and only for the job's own employer.
 export async function notifyJobMatches(job: Job) {
   try {
-    const profiles: ApplicantProfile[] = (await kvList('applicant_profile:')).map(normalizeProfile)
+    const { profiles: found } = await callServer('match-profiles', { jobId: job.id })
+    const profiles: ApplicantProfile[] = (found || []).map(normalizeProfile)
     const sent = await Promise.allSettled(profiles.map(profile => {
       const match = profile?.userId ? jobMatch(job, profile) : null
       return match ? pushNotification(profile.userId!, { type: 'job', jobId: job.id, text: jobMatchNotice(job, match) }) : null

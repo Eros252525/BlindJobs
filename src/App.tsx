@@ -5,6 +5,8 @@ import { ADMIN_SCREENS, APPLICANT_SCREENS, EMPLOYER_SCREENS } from './constants'
 import { loadSession, saveSession } from './lib/session'
 import { allowedScreen, homeFor, pathFor, screenAt } from './lib/routes'
 import { hasChosenLang, t, useLang } from './lib/i18n'
+import { api } from './lib/api'
+import { toast } from './lib/toast'
 import { LanguageScreen } from './screens/auth/LanguageScreen'
 import type { GoogleSignUp, Screen, User } from './types'
 import { ToastContainer } from './components/toast/ToastContainer'
@@ -29,7 +31,9 @@ import { AdminVerifyScreen } from './screens/admin/AdminVerifyScreen'
 // Read once, before the first render, so a reload never flashes the welcome screen.
 // The address picks the screen (see lib/routes.ts); the bare "/" falls back to the
 // screen this tab was last on.
-const restored = loadSession()
+// A saved user counts only with the server's session token for this tab (lib/api/client.ts)
+const saved = loadSession()
+const restored = saved.user && !api.hasSession() ? { user: null, screen: 'login' as Screen } : saved
 const atAddress = screenAt(window.location.pathname)
 const firstScreen = allowedScreen(atAddress && atAddress !== 'intro' ? atAddress : restored.screen, restored.user)
 
@@ -90,7 +94,20 @@ export default function App() {
     setScreen(homeFor(u), 'replace')
   }
 
-  const handleLogout = () => { setUser(null); setScreen('login') }
+  const handleLogout = () => { api.logout(); setUser(null); setScreen('login') }
+
+  // The server no longer knows this session (it expired, or the password was reset):
+  // back to sign in, saying why
+  useEffect(() => {
+    const ended = () => {
+      if (!userRef.current) return
+      api.logout()
+      setUser(null); setScreen('login', 'replace')
+      toast(t('Your session has ended. Please sign in again.'), 'info')
+    }
+    window.addEventListener(api.SIGNED_OUT_EVENT, ended)
+    return () => window.removeEventListener(api.SIGNED_OUT_EVENT, ended)
+  }, [])
 
   // Just registered, or just reset the password: the sign-in page fills in the sign-in
   // name and says why. In place of the page before, so Back does not return to it.
