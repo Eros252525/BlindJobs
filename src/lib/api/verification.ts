@@ -1,6 +1,7 @@
-// PWD ID verification requests and the admin's decisions on them (rules in lib/verification.ts).
-import { verificationOf, type ApplicantProof, type IdPhotoInfo, type Verification, type VerifyRequest, type VerifyReview } from '@/lib/verification'
-import type { ShrunkPhoto } from '@/lib/image'
+// PWD ID verification requests sent before December 9, 2026, and the admin's decisions on
+// them (rules in lib/verification.ts). No new requests are made: applicants now add a
+// photo of their PWD ID to their profile for employers to see (resume.ts).
+import { verificationOf, type Verification, type VerifyRequest, type VerifyReview } from '@/lib/verification'
 import type { Role, User } from '@/types'
 import { kvGet, kvListKeyed, kvSet } from './client'
 import { pushNotification } from './notifications'
@@ -11,24 +12,7 @@ export async function getVerification(userId: string): Promise<Verification> {
   return verificationOf(request, review)
 }
 
-/**
- * Sends (or sends again) a photo of the applicant's PWD ID for the admin to check. The
- * photo is saved first, then the request that points to it. An approved verification
- * is not replaced.
- */
-export async function submitPwdPhoto(user: User, name: string, photo: ShrunkPhoto): Promise<Verification> {
-  if (user.role !== 'applicant') throw new Error('Only applicants send a PWD ID for verification.')
-  const now = await getVerification(user.id)
-  if (now.status === 'approved') throw new Error('You are already verified.')
-  const info: IdPhotoInfo = { name: photo.name, type: photo.type, size: photo.size }
-  await kvSet(`verify_photo:${user.id}`, { ...info, dataUrl: photo.dataUrl, uploadedAt: new Date().toISOString() })
-  const proof: ApplicantProof = { kind: 'applicant', photo: info }
-  const request: VerifyRequest = { userId: user.id, role: user.role, name: name.trim() || user.name, proof, submittedAt: new Date().toISOString() }
-  await kvSet(`verify_request:${user.id}`, request)
-  return verificationOf(request, null)
-}
-
-/** The PWD ID photo as a data URL, or null once it has been reviewed (and deleted). For the applicant and the admin. */
+/** A photo sent for checking, as a data URL, or null once reviewed (and deleted). For the admin. */
 export async function getPwdPhoto(userId: string): Promise<string | null> {
   const row = await kvGet(`verify_photo:${userId}`)
   return typeof row?.dataUrl === 'string' && row.dataUrl.startsWith('data:image/') ? row.dataUrl : null

@@ -1,12 +1,11 @@
-// Verification: proof that an applicant is a person with a visual disability. It is
-// optional. The applicant uploads a photo of their PWD ID; the Blind Jobs admin looks
-// at it and approves or rejects it (screens/admin/AdminVerifyScreen.tsx). Nobody needs
-// to contact the government. The photo is seen only by the admin and is deleted as
-// soon as it has been approved or rejected (gateway.ts). Applying does not wait for it:
-// employers see "PWD ID verified" on an applicant who has it, never the photo.
+// Verification by the Blind Jobs admin: STOPPED on December 9, 2026. There is no admin
+// to check PWD IDs, so applicants now add a photo of their PWD ID to their profile, like
+// the resume file, and the employers they apply to see it (pwdIdFile in types.ts,
+// api/resume.ts). Nobody checks it.
 //
-// Requests sent before December 9, 2026 carry a typed PWD ID number instead of a photo;
-// they are still shown to the admin as they were.
+// What is left here: requests sent before then (with a typed PWD ID number) are still
+// listed on the admin page (screens/admin/AdminVerifyScreen.tsx), and an applicant the
+// admin approved still shows "PWD ID verified".
 //
 // Employers are not verified (business verification was removed on December 8, 2026).
 // Requests employers sent before then are still stored, but no screen reads them.

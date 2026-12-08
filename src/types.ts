@@ -49,11 +49,14 @@ export interface ApplicantProfile {
   hiddenHires?: string[]
   // The applicant's own resume file, if they attached one; the file itself is resume_file:<userId>
   resumeFile?: ResumeFileInfo | null
+  // A photo of the applicant's PWD ID, if they added one; the image is pwd_id_file:<userId>.
+  // Shown to the employers they apply to, like the resume file. Nobody checks it.
+  pwdIdFile?: ResumeFileInfo | null
 }
 
 export interface Applicant {
   applicantId: string; jobId: string; jobTitle: string; stage: string; appliedAt: string; profile: ApplicantProfile | null; job?: Job | null
-  /** The admin has checked this applicant's PWD ID photo (see lib/verification.ts). */
+  /** The admin checked this applicant's PWD ID before checking stopped on December 9, 2026 (lib/verification.ts). */
   pwdVerified?: boolean
   /** Each stage the application entered, oldest first. Missing on applications saved before it was kept. */
   history?: StageEvent[]

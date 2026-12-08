@@ -367,10 +367,11 @@ November 2026; older applications show only their date applied and current stage
 - **Attaching.** Optionally the file is kept (`resume_file:<id>`, up to 2 MB; its name and
   size are `resumeFile` on the profile). Employers the applicant applied to can download it.
 - **Proof.** "Verified by Blind Jobs" on the resume, in the employer's applicant window and
-  on the printout lists only what Blind Jobs vouches for: PWD ID verified, passed skills
-  checks, and jobs hired for through Blind Jobs (an employer moved the application to Hired;
-  `getHires`). The applicant can hide any of those jobs (`hiddenHires`). None of it depends
-  on the PWD ID being verified.
+  on the printout lists only what Blind Jobs vouches for: passed skills checks, jobs hired
+  for through Blind Jobs (an employer moved the application to Hired; `getHires`), and
+  "PWD ID verified" for applicants the admin checked before December 9, 2026. The applicant
+  can hide any of those jobs (`hiddenHires`). A PWD ID photo the applicant added is not
+  listed here, since nobody checks it.
 - **Typing check.** One sentence, shown and spoken aloud on request; only the typing is
   timed (first key to last), pasting is off. Passing takes 20 net words a minute at 90%
   accuracy. The best result is kept on the profile (`testedSkills`); a passed skill is added
@@ -378,33 +379,31 @@ November 2026; older applications show only their date applied and current stage
 - **Printing.** "Download or print" opens a plain page (`resume-print.ts`) with real headings,
   to print or save as PDF; employers have the same from the applicant window.
 
-## PWD ID verification (applicants, admin)
+## PWD ID photo (applicants)
 
-Rules in `src/lib/verification.ts`; data in `src/lib/api/verification.ts`.
+Data in `src/lib/api/resume.ts` (next to the resume file); dialog in
+`src/screens/applicant/profile/PwdIdDialog.tsx`.
 
-- **Applicants** may upload a photo of their PWD ID ("Upload PWD ID" beside the resume
-  buttons on the Profile page; Home reminds them). Nobody needs to contact the government.
-  It is optional, and applying never waits for it. The photo is shrunk in the browser to a
-  JPEG of at most about 1.4 MB (`src/lib/image.ts`). Once approved, employers see
-  "PWD ID verified" on the application, never the photo. Requests from before December 9,
-  2026 carry a typed PWD ID number instead; the admin still sees those as they were.
-- **Employers are not verified.** Business verification (DTI/SEC registration and TIN) was
-  removed on December 8, 2026: employers post as soon as they register. Requests employers
-  sent before then are still stored, but the admin list skips them.
-- **The admin** signs in on the normal sign-in page (either account type) and lands on
-  `/admin`, which lists the requests: Waiting, Verified, Not approved. Each shows the photo
-  (with "Open full size") and an optional link to the DOH PWD Registry. Approving or
-  rejecting (with a reason) notifies the applicant and deletes the photo. A verified status
-  can be withdrawn the same way.
-  Admin accounts are `user:<id>` rows with `role: 'admin'`, made by hand, never by registering.
+- **Applicants** may add a photo of their PWD ID with "Upload PWD ID", beside the resume
+  buttons on the Profile page. It opens a dialog in the middle of the screen. Home reminds
+  them until they add one. It is optional: sign-in, registration and applying never ask for it.
+- **Nobody checks it.** There is no admin to review PWD IDs (checking stopped on December 9,
+  2026), so the photo works like the resume file: the employers the applicant applies to
+  see "View the applicant's PWD ID photo" in the applicant window. The applicant can view or
+  remove it under "My PWD ID" on their resume.
+- The photo is shrunk in the browser to a JPEG of at most about 1.4 MB (`src/lib/image.ts`).
+  The image is `pwd_id_file:<id>`; its name, size and date are `pwdIdFile` on the profile.
+  The server (`gateway.ts`) lets only the applicant write it (images only) and lets the
+  applicant and the employers they applied to read it, the same as `resume_file:`.
 
-The photo (`verify_photo:<id>`), the request (`verify_request:<id>`) and the admin's
-decision (`verify_review:<id>`) are separate rows. A decision counts only for the request it
-was made on, so sending a new photo after a rejection makes the request wait again. The
-server (`gateway.ts`) lets only the applicant write their photo and request, refuses a
-request with no photo row, lets only the applicant and the admin read the photo, lets only
-the admin write a decision, and deletes the photo when the decision is saved. Employers see
-only whether a PWD ID is verified.
+### Before December 9, 2026: verification by the admin
+
+Applicants then typed their PWD ID number for the admin to check against the DOH PWD
+Registry. Those requests (`verify_request:<id>`, decisions in `verify_review:<id>`) are still
+listed on the admin page (`/admin`, `src/lib/verification.ts`), and an applicant who was
+approved still shows "PWD ID verified". No new requests are made.
+Admin accounts are `user:<id>` rows with `role: 'admin'`, made by hand, never by registering.
+Employers are not verified (business verification was removed on December 8, 2026).
 
 ## Forgot password
 

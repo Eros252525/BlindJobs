@@ -6,6 +6,7 @@ import { fullName, resumeSections, yearsLabel } from '@/lib/resume'
 import { openPrintableResume } from '@/lib/resume-print'
 import { resultVars } from '@/lib/skills/typing-check'
 import type { ApplicantProfile, Hire, ResumeProof } from '@/types'
+import { PWD_BUTTON_ID } from './PwdIdDialog'
 
 const formatUpdated = (iso?: string) => (iso ? fullDateTime(iso) : '')
 
@@ -15,12 +16,12 @@ const formatUpdated = (iso?: string) => (iso ? fullDateTime(iso) : '')
  * the facts someone looks up (contact, skills, tools) sit in the side panel.
  * In the page's reading order the wide column comes first.
  */
-export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, onDownloadFile, onRemoveFile, top, proof, allHires, onToggleHire }: {
+export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, onViewPwdId, onRemovePwdId, onDownloadFile, onRemoveFile, top, proof, allHires, onToggleHire }: {
   profile: ApplicantProfile; skills: string[]; onEdit: () => void
   /** Opens the form at "Fill in from your resume file". */
   onUpload: () => void
-  /** Opens the PWD ID photo form; left out once the PWD ID is verified. */
-  onUploadPwdId?: () => void
+  /** Opens the PWD ID photo dialog; View and Remove act on the photo already added. */
+  onUploadPwdId: () => void; onViewPwdId: () => void; onRemovePwdId: () => void
   onDownloadFile: () => void; onRemoveFile: () => void
   /** Shown above the resume, e.g. "Confirm your Gmail address". */
   top?: ReactNode
@@ -71,11 +72,9 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
             <button type="button" onClick={onUpload} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
               <span aria-hidden="true">📄</span> {t('Upload resume file')}
             </button>
-            {onUploadPwdId && (
-              <button type="button" onClick={onUploadPwdId} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
-                <span aria-hidden="true">🪪</span> {t('Upload PWD ID')}
-              </button>
-            )}
+            <button type="button" id={PWD_BUTTON_ID} onClick={onUploadPwdId} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
+              <span aria-hidden="true">🆔</span> {t('Upload PWD ID')}
+            </button>
             <button type="button" onClick={print} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
               <span aria-hidden="true">⬇️</span> {t('Download or print')}<span className="sr-only">{t('(opens in a new tab)')}</span>
             </button>
@@ -173,7 +172,7 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
                   ))}
                   {proof.hires.length > 0 && <li><span aria-hidden="true" className="text-green-800">✓ </span>{t('Hired through Blind Jobs: {n}', { n: proof.hires.length })}</li>}
                 </ul>
-              ) : <Empty>{t('Nothing yet. Verify your PWD ID or take the typing check above. Everything else on your resume is what you wrote.')}</Empty>}
+              ) : <Empty>{t('Nothing yet. Take the typing check above. Everything else on your resume is what you wrote.')}</Empty>}
             </ResumeSection>
 
             <ResumeSection id="pf-v-file" title={t('My resume file')}>
@@ -187,6 +186,18 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
                   </div>
                 </div>
               ) : <Empty>{t('None attached. Choose Upload resume file to add one and fill in your profile from it.')}</Empty>}
+            </ResumeSection>
+
+            <ResumeSection id="pf-v-pwd" title={t('My PWD ID')}>
+              {profile.pwdIdFile ? (
+                <div className="space-y-2">
+                  <p className="text-sm text-gray-700">{t('Photo added {date}. Employers you apply to can see it.', { date: formatDate(profile.pwdIdFile.uploadedAt) })}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={onViewPwdId} className="min-h-11 px-3 rounded-md border border-gray-500 bg-white text-sm font-semibold text-gray-800 hover:bg-gray-100">{t('View')}<span className="sr-only">: {t('PWD ID photo')} {t('(opens in a new tab)')}</span></button>
+                    <button type="button" onClick={onRemovePwdId} className="min-h-11 px-3 rounded-md border border-red-700 bg-white text-sm font-semibold text-red-800 hover:bg-red-50">{t('Remove')}<span className="sr-only">: {t('PWD ID photo')}</span></button>
+                  </div>
+                </div>
+              ) : <Empty>{t('None added. Optional: choose Upload PWD ID to add a photo of it for employers.')}</Empty>}
             </ResumeSection>
 
             <ResumeSection id="pf-v-contact" title={t('Contact')}>

@@ -95,7 +95,8 @@ async function readable(ctx: Ctx, key: string, value: any): Promise<any> {
   }
   if (!ctx.s) return null
   switch (kind) {
-    case 'applicant_profile': case 'applied_jobs': case 'resume_file':
+    // pwd_id_file: the photo of a PWD ID the applicant added, seen like their resume file
+    case 'applicant_profile': case 'applied_jobs': case 'resume_file': case 'pwd_id_file':
       return self || (kind === 'applicant_profile' && isAdmin(ctx)) || await appliedToMe(ctx, a) ? value : null
     case 'employer_jobs': case 'ats_templates': case 'pinned_conversations': case 'deleted_conversations':
     case 'notifications_seen': case 'health_assessment': case 'conversation_member': case 'hidden_messages':
@@ -114,7 +115,7 @@ async function readable(ctx: Ctx, key: string, value: any): Promise<any> {
       return self || isAdmin(ctx) ? value : { userId: value.userId, role: value.role, submittedAt: value.submittedAt }
     case 'verify_review':
       return self || isAdmin(ctx) ? value : { userId: value.userId, submittedAt: value.submittedAt, decision: value.decision }
-    // The photo of a PWD ID: the applicant and the admin only, never an employer
+    // A photo sent for the admin's check (no longer made; see pwd_id_file above)
     case 'verify_photo': return self || isAdmin(ctx) ? value : null
   }
   return null
@@ -152,6 +153,10 @@ async function writable(ctx: Ctx, key: string, value: any): Promise<any> {
     case 'resume_file':
       if (!self || !isRole(ctx, 'applicant')) refuse()
       if (!deleting && !String(value?.dataUrl || '').startsWith('data:')) refuse()
+      return value
+    case 'pwd_id_file':
+      if (!self || !isRole(ctx, 'applicant')) refuse()
+      if (!deleting && !/^data:image\/(jpeg|png|webp);base64,/.test(String(value?.dataUrl || ''))) refuse()
       return value
     case 'ats_templates': case 'pinned_conversations': case 'deleted_conversations': case 'notifications_seen':
     case 'health_assessment': case 'hidden_messages':
@@ -246,7 +251,7 @@ async function runOp(ctx: Ctx, o: Op): Promise<unknown> {
   if (o.op === 'delete' && key.startsWith('email_verified:')) return null
   if (o.op === 'set') {
     const size = JSON.stringify(o.value ?? null).length
-    const limit = key.startsWith('resume_file:') ? MAX_FILE : key.startsWith('verify_photo:') ? MAX_PHOTO : MAX_VALUE
+    const limit = key.startsWith('resume_file:') ? MAX_FILE : key.startsWith('verify_photo:') || key.startsWith('pwd_id_file:') ? MAX_PHOTO : MAX_VALUE
     if (size > limit) throw new Refusal('That is too large to save.', 413)
     if (o.value === undefined || o.value === null) throw new Refusal('Nothing to save.')
   }

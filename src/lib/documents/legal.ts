@@ -28,7 +28,7 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '2.9',
+  version: '3.0',
   effective: 'December 9, 2026',
   summary: 'This notice explains what personal data Blind Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173).',
   sections: [
@@ -50,7 +50,8 @@ const PRIVACY: LegalDoc = {
         'Everyone: your password, the messages you send, the jobs you apply to, and the stage of each application, with the date it reached each stage.',
         'Interviews: when an employer sets an interview, its time, kind (phone, video or on-site), place or link and details, and your answer to it (confirmed, or a request for another time with your note).',
         'Employers\' notes: an employer may give each application a rating from 1 to 5 and write private notes about it.',
-        'Applicants\' PWD ID verification, if you send it: a photo of your PWD ID. The photo is deleted as soon as it has been approved or rejected. We keep only whether it was approved, when, and the reason if it was not. (Requests sent before December 9, 2026 had the PWD ID number, the city or municipality that issued it, and its expiry date instead of a photo; those are kept as they were sent.)',
+        'Applicants\' PWD ID photo, if you add one. It is optional. It shows everything printed on your card, which may include your ID number, address and type of disability. You can remove it at any time on the My Profile page. Blind Jobs does not check it.',
+        'PWD ID verification from before December 9, 2026, if you sent it then: your PWD ID number, the city or municipality that issued it, its expiry date, and whether it was approved. Blind Jobs no longer checks PWD IDs.',
         'Your resume file, if you attach one, and the results of skills checks you take on Blind Jobs (for typing: words a minute and accuracy). When you choose a resume file to fill in your profile, it is read on your own device; only the items you tick are added, and the file itself is kept only if you choose to attach it.',
         'Everyone who registers with a Gmail address: a 6-digit code is emailed to it to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
       ],
@@ -87,7 +88,7 @@ const PRIVACY: LegalDoc = {
         'to share an applicant\'s resume with the employers they apply to;',
         'to let applicants and employers message each other and follow each application;',
         'to let employers set interviews, keep notes on applications and see reports of their own hiring;',
-        'to check, when an applicant asks us to, that they are a person with a disability, so employers can trust who applies;',
+        'to show the employers an applicant applies to the photo of their PWD ID, if they added one;',
         'to notify you about your applications and about new jobs that match you.',
       ],
     },
@@ -101,7 +102,7 @@ const PRIVACY: LegalDoc = {
       items: [
         'An employer sees your full profile, including your disability type, contact details (your mobile number, and the Gmail you sign in with), the accommodations you would ask for, and your job-fit score for that job, only after you apply to one of that employer\'s jobs.',
         'An employer\'s rating and notes on your application are seen only by that employer, not by other employers. Their hiring reports leave out your type of visual disability. You can ask us for a copy of what is written about you (see "Your rights").',
-        'The photo of your PWD ID is seen only by the Blind Jobs admin who checks it. Employers never see it: they see only whether your PWD ID is verified.',
+        'If you add a photo of your PWD ID, the employers you apply to can see it, like your resume file. Other applicants, and employers you have not applied to, cannot.',
         'The employers you apply to also see your attached resume file, your passed skills checks, and the jobs you were hired for through Blind Jobs. You can hide any of those jobs from your resume, and remove your file, on the My Profile page.',
         'Other applicants cannot see your profile.',
         'Job posts and company names are shown to all applicants.',
@@ -146,7 +147,7 @@ const PRIVACY: LegalDoc = {
 const TERMS: LegalDoc = {
   id: 'terms',
   title: 'Terms and Conditions',
-  version: '1.4',
+  version: '1.5',
   effective: 'December 9, 2026',
   summary: 'These are the rules for using Blind Jobs, for applicants and for employers.',
   sections: [
@@ -168,7 +169,7 @@ const TERMS: LegalDoc = {
       heading: 'For applicants',
       body: [
         'Keep your resume truthful.',
-        'If you send a photo of a PWD ID for verification, it must be a real photo of your own valid PWD ID.',
+        'If you add a photo of a PWD ID, it must be a real photo of your own valid PWD ID. Blind Jobs does not check it, so employers may ask to see the card itself.',
         'When you apply to a job, your profile is shared with that employer so they can consider you.',
       ],
     },

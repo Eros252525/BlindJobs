@@ -3,6 +3,7 @@
 // employers they apply to, and on the printable resume (lib/resume-print.ts).
 import { betterResult } from '@/lib/skills/typing-check'
 import { MAX_ATTACH_BYTES } from '@/lib/resume-import/read-file'
+import type { ShrunkPhoto } from '@/lib/image'
 import type { Hire, ResumeFileInfo, ResumeProof, TestedSkill } from '@/types'
 import { kvDelete, kvGet, kvSet } from './client'
 import { getVerification } from './verification'
@@ -79,6 +80,32 @@ export async function removeResumeFile(applicantId: string) {
   await kvDelete(`resume_file:${applicantId}`)
   const profile = await kvGet(`applicant_profile:${applicantId}`) || {}
   await kvSet(`applicant_profile:${applicantId}`, { ...profile, resumeFile: null })
+}
+
+// ── a photo of the applicant's PWD ID ────────────────────────────────────────
+// Kept like the resume file: the applicant adds or removes it, and the employers they
+// apply to can see it. Blind Jobs does not check it.
+
+/** Adds the photo (already shrunk, lib/image.ts) in place of any earlier one. */
+export async function savePwdIdPhoto(applicantId: string, photo: ShrunkPhoto): Promise<ResumeFileInfo> {
+  const info: ResumeFileInfo = { name: photo.name, type: photo.type, size: photo.size, uploadedAt: new Date().toISOString() }
+  await kvSet(`pwd_id_file:${applicantId}`, { ...info, dataUrl: photo.dataUrl })
+  const profile = await kvGet(`applicant_profile:${applicantId}`) || {}
+  await kvSet(`applicant_profile:${applicantId}`, { ...profile, pwdIdFile: info })
+  return info
+}
+
+export async function removePwdIdPhoto(applicantId: string) {
+  await kvDelete(`pwd_id_file:${applicantId}`)
+  const profile = await kvGet(`applicant_profile:${applicantId}`) || {}
+  await kvSet(`applicant_profile:${applicantId}`, { ...profile, pwdIdFile: null })
+}
+
+/** The photo as a data URL, for the applicant and the employers they applied to; null if there is none. */
+export async function getPwdIdPhoto(applicantId: string): Promise<string | null> {
+  const row = await kvGet(`pwd_id_file:${applicantId}`)
+  // Only an image stored as a data URL: never load an address someone wrote into the row
+  return typeof row?.dataUrl === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(row.dataUrl) ? row.dataUrl : null
 }
 
 /** Saves the attached file to this device, under its own name. */

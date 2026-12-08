@@ -13,7 +13,8 @@ import { SkillPicker } from '@/components/ui/SkillPicker'
 import { Spinner } from '@/components/ui/Spinner'
 import type { ApplicantProfile, User, WorkExperience } from '@/types'
 import { EmailConfirm } from './profile/EmailConfirm'
-import { PwdIdVerification } from './profile/PwdIdVerification'
+import { PwdIdDialog, PWD_BUTTON_ID } from './profile/PwdIdDialog'
+import { openDataUrl } from '@/lib/image'
 import { TypingCheck } from './profile/TypingCheck'
 import { ResumeImport } from './profile/ResumeImport'
 import type { Hire, TestedSkill } from '@/types'
@@ -83,8 +84,8 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
   // What Blind Jobs vouches for on the resume: PWD ID verified, and jobs hired for here
   const [pwdVerified, setPwdVerified] = useState(false)
   const [hires, setHires] = useState<Hire[]>([])
-  // Each press of "Upload PWD ID" beside the resume buttons opens the photo form below
-  const [pwdOpenAsk, setPwdOpenAsk] = useState(0)
+  // The "Upload PWD ID" dialog; Home's reminder opens the page with it open
+  const [pwdDialog, setPwdDialog] = useState(false)
   useEffect(() => {
     api.getVerification(user.id).then(v => setPwdVerified(v.status === 'approved')).catch(() => {})
     api.getHires(user.id).then(setHires).catch(() => {})
@@ -102,9 +103,12 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
       setProfile(shown)
       setSkills(s)
       if (split) setSplitLastName(split.lastName || '')
-      const edit = !!split || !!focusField || missingFields(requiredFields(shown, s)).length > 0
-      if (edit) pendingFocus.current = focusField || (split ? 'pf-firstName' : null)
+      const wantsPwd = focusField === PWD_BUTTON_ID
+      const field = wantsPwd ? null : focusField
+      const edit = !!split || !!field || missingFields(requiredFields(shown, s)).length > 0
+      if (edit) pendingFocus.current = field || (split ? 'pf-firstName' : null)
       setMode(edit ? 'edit' : 'view')
+      if (wantsPwd) setPwdDialog(true)
     }).catch(() => setProfile({}))
   }, [user.id, focusField])
 
@@ -174,6 +178,16 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
 
   if (!profile) return <div className="flex-1 flex items-center justify-center text-white" role="status">{t('Loading…')}</div>
 
+  // "Upload PWD ID": a dialog in the middle of the screen, over either view of the page
+  const pwdDialogEl = pwdDialog && (
+    <PwdIdDialog userId={user.id} replacing={!!profile.pwdIdFile} onClose={() => setPwdDialog(false)}
+      onSaved={info => {
+        saved.current = { ...saved.current, profile: { ...saved.current.profile, pwdIdFile: info } }
+        setProfile(p => ({ ...p, pwdIdFile: info }))
+        setPwdDialog(false)
+      }} />
+  )
+
   if (mode === 'view') {
     // An added Gmail waits here until it is confirmed with the emailed code
     const confirmEmail = !signsInWithEmail && !!profile.email && !profile.emailVerified
@@ -207,15 +221,30 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
       } catch (e: any) { toast(t("Couldn't remove the file: {reason}", { reason: e.message }), 'error') }
     }
     const downloadFile = () => api.downloadResumeFile(user.id).catch((e: any) => toast(e.message, 'error'))
+    const viewPwdId = async () => {
+      try {
+        const url = await api.getPwdIdPhoto(user.id)
+        if (!url) throw new Error(t('The photo is no longer added.'))
+        openDataUrl(url)
+      } catch (e: any) { toast(e.message, 'error') }
+    }
+    const removePwdId = async () => {
+      try {
+        await api.removePwdIdPhoto(user.id)
+        saved.current = { ...saved.current, profile: { ...saved.current.profile, pwdIdFile: null } }
+        setProfile(p => ({ ...p, pwdIdFile: null }))
+        toast(t('Your PWD ID photo was removed.'), 'success')
+        document.getElementById('pf-v-pwd')?.focus()
+      } catch (e: any) { toast(t("Couldn't remove the photo: {reason}", { reason: e.message }), 'error') }
+    }
     return <ResumeView profile={profile} skills={skills.filter(Boolean)} onEdit={() => switchTo('edit')}
       onUpload={() => { pendingFocus.current = 'ri-file'; setMode('edit') }} onDownloadFile={downloadFile} onRemoveFile={removeFile}
-      onUploadPwdId={pwdVerified ? undefined : () => setPwdOpenAsk(n => n + 1)}
+      onUploadPwdId={() => setPwdDialog(true)} onViewPwdId={viewPwdId} onRemovePwdId={removePwdId}
       proof={{ pwdVerified, hires: hires.filter(h => !hidden.has(h.jobId)) }} allHires={hires} onToggleHire={toggleHire}
       top={<>
         {confirmEmail && <EmailConfirm key={profile.email} userId={user.id} email={profile.email!} sendNow={sendCodeNow} onConfirmed={confirmed} />}
-        <PwdIdVerification user={user} name={[profile.firstName, profile.lastName].filter(Boolean).join(' ') || user.name}
-          openAsk={pwdOpenAsk} onStatus={s => setPwdVerified(s === 'approved')} />
         <TypingCheck userId={user.id} tested={profile.testedSkills} onSaved={checked} />
+        {pwdDialogEl}
       </>} />
   }
 
@@ -454,6 +483,7 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
           </span>
         </div>
       </div>
+      {pwdDialogEl}
     </div>
   )
 }

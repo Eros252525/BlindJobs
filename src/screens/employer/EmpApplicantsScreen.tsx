@@ -7,6 +7,7 @@ import { fitLabel, jobFit } from '@/lib/jobs/job-fit'
 import { interviewWhen } from '@/lib/ats/interview'
 import { fillTemplate, STARTER_TEMPLATES } from '@/lib/ats/templates'
 import { toast } from '@/lib/toast'
+import { openDataUrl } from '@/lib/image'
 import { openPrintableResume } from '@/lib/resume-print'
 import { resultVars } from '@/lib/skills/typing-check'
 import { KANBAN_COLS } from '@/constants'
@@ -328,7 +329,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                 <div><span className="font-semibold">Disability:</span> <span className="text-gray-700">{modal.profile?.disabilityType || '—'}</span>{' '}
                   {modal.pwdVerified
                     ? <span className="font-semibold text-green-800">(<span aria-hidden="true">✓ </span>PWD ID verified by Blind Jobs)</span>
-                    : <span className="text-gray-700">(PWD ID not verified yet)</span>}</div>
+                    : <span className="text-gray-700">{modal.profile?.pwdIdFile ? '(PWD ID photo added; see below)' : '(no PWD ID photo added)'}</span>}</div>
                 <div><span className="font-semibold">Phone:</span> <span className="text-gray-700">{formatMobile(modal.profile?.mobile) || '—'}</span></div>
                 <div><span className="font-semibold">Location:</span> <span className="text-gray-700">{modal.profile?.location || '—'}</span></div>
                 <div className="sm:col-span-2"><span className="font-semibold">Skills:</span> <span className="text-gray-700">{(modal.profile?.skills || []).filter(Boolean).join(', ') || '—'}</span></div>
@@ -359,6 +360,16 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                     <button type="button" onClick={() => api.downloadResumeFile(modal.applicantId).catch((e: any) => toast(e.message, 'error'))}
                       className="min-h-11 px-4 rounded-md border border-gray-500 bg-white text-gray-800 text-sm font-semibold hover:bg-gray-100">
                       <span aria-hidden="true">📄</span> Download the applicant's own file ({modal.profile.resumeFile.name})
+                    </button>
+                  )}
+                  {/* Added by the applicant; Blind Jobs does not check it */}
+                  {modal.profile?.pwdIdFile && (
+                    <button type="button"
+                      onClick={() => api.getPwdIdPhoto(modal.applicantId)
+                        .then(url => { if (!url) throw new Error('The applicant has removed the photo.'); openDataUrl(url) })
+                        .catch((e: any) => toast(e.message, 'error'))}
+                      className="min-h-11 px-4 rounded-md border border-gray-500 bg-white text-gray-800 text-sm font-semibold hover:bg-gray-100">
+                      <span aria-hidden="true">🆔</span> View the applicant's PWD ID photo<span className="sr-only"> (opens in a new tab)</span>
                     </button>
                   )}
                 </div>

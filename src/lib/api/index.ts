@@ -9,8 +9,8 @@ import { deleteOldHealthAnswers } from './health'
 import { getJobs, postJob, updateJob, getEmployerJobs, updateJobStatus, deleteJob } from './jobs'
 import { applyToJob, getAppliedJobs, getMyApplications, getApplicationStage, getEmployerApplicants, updateStage } from './applications'
 import { getNotifications, markNotificationsRead } from './notifications'
-import { getVerification, submitPwdPhoto, getPwdPhoto, getVerificationQueue, reviewVerification } from './verification'
-import { getHires, getResumeProof, saveSkillCheck, setHireHidden, saveResumeFile, removeResumeFile, downloadResumeFile } from './resume'
+import { getVerification, getPwdPhoto, getVerificationQueue, reviewVerification } from './verification'
+import { getHires, getResumeProof, saveSkillCheck, setHireHidden, saveResumeFile, removeResumeFile, downloadResumeFile, savePwdIdPhoto, removePwdIdPhoto, getPwdIdPhoto } from './resume'
 import { scheduleInterview, cancelInterview, replyToInterview, getMyInterviews, saveReview, getTemplates, saveTemplates, messageApplicant } from './ats'
 import { getConversations, createConversation, getMessages, getMessagesFor, deleteMessageForEveryone, deleteMessagesForMe, deleteConversationsForMe, sendMessage, getUnreadMessages, getInbox, getDeletedConversationJobIds, setConversationsPinned, markAllConversationsRead, markConversationRead } from './messages'
 
@@ -27,6 +27,6 @@ export const api = {
   getMessagesFor, deleteMessageForEveryone, deleteMessagesForMe, deleteConversationsForMe, getDeletedConversationJobIds,
   getNotifications, markNotificationsRead,
   scheduleInterview, cancelInterview, replyToInterview, getMyInterviews, saveReview, getTemplates, saveTemplates, messageApplicant,
-  getVerification, submitPwdPhoto, getPwdPhoto, getVerificationQueue, reviewVerification,
-  getHires, getResumeProof, saveSkillCheck, setHireHidden, saveResumeFile, removeResumeFile, downloadResumeFile,
+  getVerification, getPwdPhoto, getVerificationQueue, reviewVerification,
+  getHires, getResumeProof, saveSkillCheck, setHireHidden, saveResumeFile, removeResumeFile, downloadResumeFile, savePwdIdPhoto, removePwdIdPhoto, getPwdIdPhoto,
 }

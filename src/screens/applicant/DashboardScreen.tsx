@@ -10,7 +10,7 @@ import { useNow } from '@/hooks/useNow'
 import { suggestJobs } from '@/lib/jobs/job-fit'
 import { jobIsOpen } from '@/lib/jobs/job-post'
 import { Spinner } from '@/components/ui/Spinner'
-import type { Verification } from '@/lib/verification'
+import { PWD_BUTTON_ID } from './profile/PwdIdDialog'
 import type { ApplicantProfile, Conversation, Job, Screen, User } from '@/types'
 import { InterviewsSection } from './InterviewsSection'
 
@@ -27,13 +27,13 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
   const [convCount, setConvCount] = useState(0)
   const [profile, setProfile] = useState<ApplicantProfile | null>(null)
   const [applyingId, setApplyingId] = useState<string | null>(null)
-  const [pwd, setPwd] = useState<Verification | null>(null)
+  // Verified by the admin before checking stopped (December 9, 2026): no reminder needed
+  const [oldVerified, setOldVerified] = useState(true)
 
   // a notification just arrived: reload so the lists below match what it said
   const reload = useUpdateTick()
 
-  // PWD ID verification, for the reminder below (the form itself is on Profile)
-  useEffect(() => { api.getVerification(user.id).then(setPwd).catch(() => {}) }, [user.id, reload])
+  useEffect(() => { api.getVerification(user.id).then(v => setOldVerified(v.status === 'approved')).catch(() => {}) }, [user.id])
 
   // Health survey answers left by earlier versions (the survey was removed): deleted
   // quietly, along with any results the last version kept in this tab
@@ -125,18 +125,14 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
         </section>
       )}
 
-      {/* Optional; asked for until sent, and again if it was not approved */}
-      {(pwd?.status === 'none' || pwd?.status === 'rejected') && (
-        <section aria-labelledby="dash-pwd" className={`rounded-xl border-2 p-4 sm:p-5 ${pwd.status === 'rejected' ? 'border-red-700 bg-red-50' : 'border-[#1a4fa0] bg-blue-50'}`}>
-          <h2 id="dash-pwd" className="font-bold text-gray-900">{pwd.status === 'rejected' ? t('Your PWD ID could not be verified') : t('Verify your PWD ID')}</h2>
-          <p className="mt-1 text-sm text-gray-900">
-            {pwd.status === 'rejected'
-              ? t('Reason: {reason} You can send a new photo on your profile.', { reason: pwd.review?.reason || '' })
-              : t('Optional. Upload a photo of your PWD ID on your profile. Employers see "PWD ID verified" on your application once Blind Jobs has checked it.')}
-          </p>
-          <button type="button" onClick={() => onNavigate('profile')}
+      {/* Optional; asked for until a photo is added */}
+      {profile && !profile.pwdIdFile && !oldVerified && (
+        <section aria-labelledby="dash-pwd" className="rounded-xl border-2 p-4 sm:p-5 border-[#1a4fa0] bg-blue-50">
+          <h2 id="dash-pwd" className="font-bold text-gray-900">{t('Add your PWD ID')}</h2>
+          <p className="mt-1 text-sm text-gray-900">{t('Optional. Upload a photo of your PWD ID, and employers you apply to see it with your resume.')}</p>
+          <button type="button" onClick={() => onOpenProfileField(PWD_BUTTON_ID)}
             className="mt-3 min-h-11 px-4 rounded-md border border-[#1a4fa0] bg-white text-sm font-semibold text-[#1a4fa0] hover:bg-blue-50">
-            {pwd.status === 'rejected' ? t('Send a new photo') : t('Upload PWD ID')}
+            {t('Upload PWD ID')}
           </button>
         </section>
       )}
