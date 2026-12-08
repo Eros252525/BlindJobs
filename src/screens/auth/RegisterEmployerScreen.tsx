@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api } from '@/lib/api'
 import { NO_CONSENT } from '@/lib/documents/legal'
 import { gmailAddress, gmailProblem } from '@/lib/gmail'
-import { focusFirst, missingFields, missingMessage } from '@/lib/validation'
+import { focusFirst, missingFields, missingMessage, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
 import { AuthShell } from '@/components/auth/AuthShell'
 import { EmailCodeForm } from '@/components/auth/EmailCodeForm'
 import { ConsentFields, consentMessage, untickedConsent } from '@/components/legal/ConsentFields'
@@ -29,6 +29,9 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
   const [invalid, setInvalid] = useState<Set<string>>(new Set())
   // After the form: the code emailed to the Gmail address is asked for before the account is made
   const [awaitingCode, setAwaitingCode] = useState(false)
+  // The Gmail whose code was already accepted: if creating the account then fails (the
+  // connection, say), trying again makes the account without asking for another code
+  const [provedEmail, setProvedEmail] = useState('')
   const email = gmailAddress(emailUsername)
   const fieldState = (id: string) => ({ invalid: invalid.has(id), describedBy: invalid.has(id) ? ERROR_ID : undefined })
 
@@ -46,6 +49,13 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
       document.getElementById('reg-emp-email')?.focus()
       return
     }
+    // Checked before the code is sent: a short password must not cost the person a code first
+    const weak = missing.length || google ? null : passwordProblem(password)
+    if (weak) {
+      setInvalid(new Set(['reg-emp-password'])); setError(weak)
+      document.getElementById('reg-emp-password')?.focus()
+      return
+    }
     // consent is checked once the fields are complete, so the error names one thing at a time
     const unticked = missing.length ? [] : untickedConsent('reg-emp-consent', consent)
     setInvalid(new Set([...missing, ...unticked].map(f => f.id)))
@@ -59,6 +69,7 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
       finally { setLoading(false) }
       return
     }
+    if (email === provedEmail) { await createAccount(); setLoading(false); return }
     try {
       if (!(await api.emailAvailable(email))) {
         setInvalid(new Set(['reg-emp-email']))
@@ -75,6 +86,7 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
   // Runs once the code is accepted; a failure here goes back to the form to show it
   const createAccount = async () => {
     try {
+      setProvedEmail(email)
       onLogin(await api.register({ role: 'employer', companyName, emailUsername: email, password, consent }))
     } catch (e: any) { setAwaitingCode(false); setError(e.message) }
   }
@@ -107,7 +119,9 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
         </FormField>
         {!google && (
           <FormField id="reg-emp-password" label="Password" required>
-            <PasswordInput id="reg-emp-password" value={password} onChange={setPassword} autoComplete="new-password" {...fieldState('reg-emp-password')} />
+            <p id="reg-emp-password-help" className="text-sm text-gray-600 mb-2">At least {PASSWORD_MIN} characters.</p>
+            <PasswordInput id="reg-emp-password" value={password} onChange={setPassword} autoComplete="new-password"
+              invalid={invalid.has('reg-emp-password')} describedBy={['reg-emp-password-help', invalid.has('reg-emp-password') ? ERROR_ID : ''].filter(Boolean).join(' ')} />
           </FormField>
         )}
         <ConsentFields idPrefix="reg-emp-consent" role="employer" value={consent} onChange={setConsent} invalid={invalid} errorId={ERROR_ID} />
