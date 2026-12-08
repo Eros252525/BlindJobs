@@ -150,8 +150,11 @@ async function writable(ctx: Ctx, key: string, value: any): Promise<any> {
       if (!deleting && !String(value?.dataUrl || '').startsWith('data:')) refuse()
       return value
     case 'ats_templates': case 'pinned_conversations': case 'deleted_conversations': case 'notifications_seen':
-    case 'health_assessment': case 'hidden_messages': case 'last_seen':
+    case 'health_assessment': case 'hidden_messages':
       if (!self) refuse(); return value
+    // "Read up to" is the server's time, like the times on messages: a computer whose clock
+    // is wrong could otherwise never catch up with messages, or skip ones it has not seen
+    case 'last_seen': if (!self) refuse(); return Date.now()
     case 'job': {
       if (!isRole(ctx, 'employer') || deleting) refuse()
       const before = await existing()
@@ -183,11 +186,12 @@ async function writable(ctx: Ctx, key: string, value: any): Promise<any> {
       if (deleting || !(await inConversation(ctx, a))) refuse()
       const before = await existing()
       if (before ? before.senderId !== me(ctx) : value?.senderId !== me(ctx)) refuse()
-      return { ...value, senderId: me(ctx) }
+      // A new message is dated by the server's clock; an edited one keeps its date
+      return { ...value, senderId: me(ctx), sentAt: before ? before.sentAt : new Date().toISOString() }
     }
     case 'notification':
       // Anyone signed in may tell someone something; nobody may change or remove a notice
-      if (deleting || (await existing())) refuse(); return value
+      if (deleting || (await existing())) refuse(); return { ...value, createdAt: new Date().toISOString() }
     case 'verify_request':
       if (!self || !isRole(ctx, 'applicant') || deleting || value?.proof?.kind !== 'applicant') refuse()
       return { ...value, userId: a, role: 'applicant' }
