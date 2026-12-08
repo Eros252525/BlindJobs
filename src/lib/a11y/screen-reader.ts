@@ -76,7 +76,7 @@ export function toggle() { setEnabled(!enabled) }
 
 // ── Read the whole screen ─────────────────────────────────────────────────────
 
-const prompt = () => t('End of page. To hear this page again, press 1. To mute the screen reader, press 2. Use Tab to move between items. Press F2 at any time to turn the screen reader on or off.')
+const prompt = () => t('End of page. To hear this page again, press 1. To mute the screen reader, press 2. Use the arrow keys or Tab to move between items. Press F2 at any time to turn the screen reader on or off.')
 
 // After a full read, 1 (repeat) and 2 (mute) are live until the user does anything
 // else, so the digits stay free for typing and for other shortcuts (WCAG 2.1.4).

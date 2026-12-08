@@ -152,12 +152,12 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
         data-speak={[t('Number {n}. {job} at {company}', { n: i + 1, job: j.jobTitle, company: j.companyName }), posted, because, openTo, appliedIds.includes(j.id) ? t('Applied') : ''].filter(Boolean).join('. ')}
         className={`w-full text-left px-3 py-3 rounded-lg mb-2 transition-colors border ${isSelected ? 'border-[#1a7a3c] bg-green-50' : 'border-transparent hover:bg-gray-50'}`}>
         <div className="flex items-start gap-2">
-          <span aria-hidden="true" className="text-lg shrink-0 mt-0.5">⌨️</span>
+          
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1 flex-wrap">
               <p className="font-semibold text-sm text-gray-900 truncate">{j.jobTitle}</p>
               {appliedIds.includes(j.id) && (
-                <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-semibold shrink-0">{t('✓ Applied')}</span>
+                <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-semibold shrink-0">{t('Applied')}</span>
               )}
               {!isOpen(j) && (
                 <span className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full font-semibold shrink-0">{t(jobClosedLabel(j))}</span>
@@ -188,7 +188,7 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
         <div className="px-4 pt-5 pb-3">
           <h1 className="text-base font-bold text-[#1a7a3c] mb-3">{t('Job Listings PH')}</h1>
           <div className="flex items-center border border-gray-500 rounded-md px-3 py-2 gap-2 bg-white">
-            <span aria-hidden="true" className="text-gray-600 text-sm">🔍</span>
+            
             <input className="flex-1 text-sm outline-none placeholder-gray-500" type="search" aria-label={t('Search jobs in your own words')}
               aria-describedby="job-search-hint" placeholder={t('e.g. remote call center job in QC')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
@@ -250,12 +250,12 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
             <nav aria-label={t('Job list pages')} className="flex items-center justify-between gap-2 mt-2 mb-3">
               <button type="button" onClick={() => goToPage(page - 1)} disabled={page === 1} aria-label={t('Previous page of jobs')}
                 className="min-h-11 px-3 rounded-lg border border-gray-500 bg-white text-sm font-semibold text-gray-800 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed">
-                <span aria-hidden="true">‹ </span>Previous
+                Previous
               </button>
               <p className="text-xs font-semibold text-gray-800 text-center" aria-live="polite">{t('Page {n} of {total}', { n: page, total: pages })}</p>
               <button type="button" onClick={() => goToPage(page + 1)} disabled={page === pages} aria-label={t('Next page of jobs')}
                 className="min-h-11 px-3 rounded-lg border border-[#1a7a3c] bg-white text-sm font-semibold text-[#1a7a3c] hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed">
-                Next<span aria-hidden="true"> ›</span>
+                Next
               </button>
             </nav>
           )}
@@ -273,7 +273,7 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
             {/* Header */}
             <div className="xl:col-span-2 bg-white rounded-xl border border-gray-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span aria-hidden="true" className="text-2xl">⌨️</span>
+                
                 <div>
                   <h2 className="font-bold text-gray-900 text-lg">{selected.jobTitle}</h2>
                   <p className="text-sm text-gray-600">{selected.companyName} • {selected.location || t('Remote / Work from Home')}</p>
@@ -287,7 +287,7 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0">
                 {appliedIds.includes(selected.id) ? (
-                  <span className="bg-green-100 text-green-700 font-semibold rounded-full px-6 py-2 text-sm flex items-center gap-1">{t('✓ Applied')}</span>
+                  <span className="bg-green-100 text-green-700 font-semibold rounded-full px-6 py-2 text-sm flex items-center gap-1">{t('Applied')}</span>
                 ) : isOpen(selected) && (
                   <button onClick={handleApply} disabled={applying}
                     className="bg-[#1a7a3c] hover:bg-[#155f30] text-white font-semibold rounded-full px-6 py-2 text-sm transition-colors flex items-center gap-2">
@@ -363,12 +363,12 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
                     const matched = matchesSkill(skill)
                     return (
                       <span key={skill} className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${matched ? 'bg-[#1a4fa0] text-white' : 'bg-gray-100 text-gray-700'}`}>
-                        {matched && '✓ '}{skill}
+                        {skill}
                       </span>
                     )
                   })}
                 </div>
-                {userSkills.length > 0 && <p className="text-[10px] text-gray-600 mt-2">{t('✓ = matches your profile skills')}</p>}
+                {(() => { const mine = getJobSkills(selected).filter(matchesSkill); return mine.length > 0 && <p className="text-sm text-gray-700 mt-2">{t('Matches your skills: {list}', { list: mine.join(', ') })}</p> })()}
               </div>
 
               {selected.disabilityCategories && selected.disabilityCategories.length > 0 && (
@@ -379,12 +379,12 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
                       const matched = matchesDisability(cat)
                       return (
                         <span key={cat} className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${matched ? 'bg-gray-900 text-white border-gray-900' : 'bg-[#1a4fa0] text-white border-[#1a4fa0]'}`}>
-                          {matched && '✓ '}{cat}
+                          {cat}
                         </span>
                       )
                     })}
                   </div>
-                  {userDisability && <p className="text-[10px] text-gray-600 mt-2">✓ {t('Suitable for your visual type ({type})', { type: t(userDisability) })}</p>}
+                  {userDisability && selected.disabilityCategories.some(matchesDisability) && <p className="text-sm text-gray-700 mt-2">{t('Suitable for your visual type ({type})', { type: t(userDisability) })}</p>}
                 </div>
               )}
             </div>

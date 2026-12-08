@@ -49,7 +49,7 @@ export function EmpReportsScreen({ user, onOpenJob }: { user: User; onOpenJob: (
         </div>
         <button type="button" onClick={download} disabled={loading || !applicants.length}
           className="min-h-11 px-4 rounded-md bg-white text-[#1a4fa0] text-sm font-semibold hover:bg-blue-50 disabled:opacity-60">
-          <span aria-hidden="true">⬇️</span> Download all applications (spreadsheet)
+          Download all applications (spreadsheet)
         </button>
       </div>
 

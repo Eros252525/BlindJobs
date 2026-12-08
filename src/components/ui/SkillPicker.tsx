@@ -97,7 +97,7 @@ export function SkillPicker({ inputId, value, onChange, max, invalid = false, er
               <li key={s} className="inline-flex items-center gap-1 pl-3 pr-1 min-h-9 rounded-full bg-[#1a4fa0] text-white text-sm font-semibold">
                 {s}
                 <button type="button" onClick={() => remove(s)} aria-label={t('Remove {skill}', { skill: s })}
-                  className="w-8 h-8 grid place-items-center rounded-full hover:bg-[#1558a8]"><span aria-hidden="true">✕</span></button>
+                  className="min-h-8 px-2 rounded-full text-sm font-semibold underline hover:bg-[#1558a8]">{t('Remove')}</button>
               </li>
             ))}
           </ul>
@@ -148,7 +148,7 @@ export function SkillPicker({ inputId, value, onChange, max, invalid = false, er
           return (
             <button type="button" key={s} aria-pressed={on} onClick={() => (on ? remove(chosen.find(c => c.toLowerCase() === s.toLowerCase())!) : add(s))}
               className={`text-sm px-3 py-1.5 min-h-9 rounded-full border font-medium transition-colors ${on ? 'bg-[#1a4fa0] text-white border-[#1a4fa0]' : 'bg-white text-gray-700 border-gray-500 hover:border-[#1a4fa0] hover:text-[#1a4fa0]'}`}>
-              {on ? '✓ ' : '+ '}{s}
+              {s}
             </button>
           )
         })}

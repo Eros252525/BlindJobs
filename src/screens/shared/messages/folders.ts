@@ -5,11 +5,11 @@ import type { InboxThread } from '@/types'
 // conversations, not a place they move to.
 export type FolderId = 'all' | 'unread' | 'pinned' | 'sent'
 
-export const FOLDERS: { id: FolderId; label: string; icon: string; empty: string }[] = [
-  { id: 'all', label: 'Messages', icon: '✉️', empty: 'No conversations yet. When you apply for a job, a conversation with that employer starts here.' },
-  { id: 'unread', label: 'Unread', icon: '📩', empty: 'Nothing unread. You are all caught up.' },
-  { id: 'pinned', label: 'Pinned', icon: '📌', empty: 'Nothing pinned. Pin a conversation to keep it here.' },
-  { id: 'sent', label: 'Sent', icon: '📤', empty: 'Nothing sent yet. Your job applications and the messages you write appear here.' },
+export const FOLDERS: { id: FolderId; label: string; empty: string }[] = [
+  { id: 'all', label: 'Messages', empty: 'No conversations yet. When you apply for a job, a conversation with that employer starts here.' },
+  { id: 'unread', label: 'Unread', empty: 'Nothing unread. You are all caught up.' },
+  { id: 'pinned', label: 'Pinned', empty: 'Nothing pinned. Pin a conversation to keep it here.' },
+  { id: 'sent', label: 'Sent', empty: 'Nothing sent yet. Your job applications and the messages you write appear here.' },
 ]
 
 export const inFolder = (item: InboxThread, f: FolderId) =>

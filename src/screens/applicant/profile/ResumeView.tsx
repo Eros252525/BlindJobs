@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { getLang, t } from '@/lib/i18n'
-import { formatDate, fullDateTime, initials } from '@/lib/format'
+import { formatDate, fullDateTime } from '@/lib/format'
 import { formatMobile } from '@/lib/phone'
 import { fullName, resumeSections, yearsLabel } from '@/lib/resume'
 import { openPrintableResume } from '@/lib/resume-print'
@@ -49,34 +49,29 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
       {top}
       <article aria-labelledby="pf-view-title" className="w-full bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <header className="px-6 sm:px-8 py-6 flex flex-wrap items-center gap-5 border-b border-gray-200">
-          {profile.photoUrl ? (
+          {profile.photoUrl && (
             <img src={profile.photoUrl} alt={t('Your profile photo')} className="w-20 h-20 shrink-0 rounded-full object-cover border border-gray-300" />
-          ) : (
-            <span aria-hidden="true" className="w-20 h-20 shrink-0 rounded-full bg-[#1a4fa0] text-white text-2xl font-bold grid place-items-center">
-              {initials(name)}
-            </span>
           )}
           <div className="flex-1 min-w-[12rem]">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-600">{t('My resume')}</p>
             <h1 id="pf-view-title" tabIndex={-1} className="text-3xl font-bold text-gray-900 leading-tight">{name}</h1>
             {headline.length > 0 && <p className="mt-0.5 text-base text-gray-700">{headline.join(' · ')}</p>}
             <p className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#1a7a3c]">
-              <span aria-hidden="true" className="w-5 h-5 rounded-full bg-[#1a7a3c] text-white text-xs grid place-items-center">✓</span>
               {t('Saved')}{updated && <span className="text-gray-600 font-normal">· {t('last updated {when}', { when: updated })}</span>}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={onEdit} className="btn-primary min-h-11 flex items-center gap-2 px-5">
-              <span aria-hidden="true">✎</span> {t('Edit resume')}
+              {t('Edit resume')}
             </button>
             <button type="button" onClick={onUpload} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
-              <span aria-hidden="true">📄</span> {t('Upload resume file')}
+              {t('Upload resume file')}
             </button>
             <button type="button" id={PWD_BUTTON_ID} onClick={onUploadPwdId} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
-              <span aria-hidden="true">🆔</span> {t('Upload PWD ID')}
+              {t('Upload PWD ID')}
             </button>
             <button type="button" onClick={print} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
-              <span aria-hidden="true">⬇️</span> {t('Download or print')}<span className="sr-only">{t('(opens in a new tab)')}</span>
+              {t('Download or print')}<span className="sr-only">{t('(opens in a new tab)')}</span>
             </button>
           </div>
         </header>
@@ -116,7 +111,7 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
                       <p className={`text-sm font-semibold ${hidden.has(h.jobId) ? 'text-gray-700' : 'text-green-800'}`}>
                         {hidden.has(h.jobId)
                           ? t('Hidden from your resume. Employers do not see it.')
-                          : <><span aria-hidden="true">✓ </span>{t('Verified: hired through Blind Jobs')}</>}
+                          : <>{t('Verified: hired through Blind Jobs')}</>}
                       </p>
                       <button type="button" onClick={() => onToggleHire(h.jobId)}
                         className="mt-1 min-h-11 text-sm font-semibold text-[#1a4fa0] underline">
@@ -165,12 +160,12 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
             <ResumeSection id="pf-v-verified" title={t('Verified by Blind Jobs')}>
               {proof.pwdVerified || tested.length || proof.hires.length ? (
                 <ul className="space-y-2 text-sm text-gray-900">
-                  {proof.pwdVerified && <li><span aria-hidden="true" className="text-green-800">✓ </span>{t('PWD ID verified')}</li>}
+                  {proof.pwdVerified && <li>{t('PWD ID verified')}</li>}
                   {tested.map(r => (
-                    <li key={r.skill}><span aria-hidden="true" className="text-green-800">✓ </span>
+                    <li key={r.skill}>
                       {t('{skill} tested: {result}', { skill: t(r.skill), result: t('{wpm} words a minute, {pct}% accurate', resultVars(r)) })}</li>
                   ))}
-                  {proof.hires.length > 0 && <li><span aria-hidden="true" className="text-green-800">✓ </span>{t('Hired through Blind Jobs: {n}', { n: proof.hires.length })}</li>}
+                  {proof.hires.length > 0 && <li>{t('Hired through Blind Jobs: {n}', { n: proof.hires.length })}</li>}
                 </ul>
               ) : <Empty>{t('Nothing yet. Take the typing check above. Everything else on your resume is what you wrote.')}</Empty>}
             </ResumeSection>

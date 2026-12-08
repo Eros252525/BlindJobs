@@ -177,7 +177,7 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <a href={PWD_REGISTRY.url} target="_blank" rel="noopener noreferrer" className={`${BTN_SECONDARY} inline-flex items-center gap-1`}>
-            Open {PWD_REGISTRY.name}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span>
+            Open {PWD_REGISTRY.name}<span className="sr-only"> (opens in a new tab)</span> 
           </a>
           {item.status !== 'approved' && !rejecting && (
             <button type="button" onClick={() => decide('approved')} disabled={busy} aria-busy={busy}

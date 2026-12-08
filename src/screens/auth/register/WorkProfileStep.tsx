@@ -132,7 +132,7 @@ function ChipGroup({ id, label, options, selected, onToggle }: {
           const on = selected.includes(o)
           return (
             <button type="button" key={o} aria-pressed={on} onClick={() => onToggle(o)} className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}>
-              {on ? '✓ ' : ''}{t(o)}
+              {t(o)}
             </button>
           )
         })}

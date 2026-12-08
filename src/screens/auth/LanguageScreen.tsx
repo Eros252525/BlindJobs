@@ -10,7 +10,7 @@ const CHOICES: { lang: Lang; name: string; hint: string }[] = [
 
 /**
  * The very first screen on a new device: English or Filipino. Written in both, with
- * each choice in its own language. Asked once; the 🌐 button at the bottom right
+ * each choice in its own language. Asked once; the language button at the bottom right
  * switches language at any time after.
  */
 export function LanguageScreen({ onChosen }: { onChosen: () => void }) {
@@ -26,8 +26,8 @@ export function LanguageScreen({ onChosen }: { onChosen: () => void }) {
         Choose your language<span className="block text-2xl mt-1" lang="fil">Piliin ang iyong wika</span>
       </h1>
       <p className="mt-2 text-gray-700">
-        You can change it later with the 🌐 button at the bottom right.{' '}
-        <span lang="fil">Mapapalitan mo ito mamaya gamit ang 🌐 button sa kanang ibaba.</span>
+        You can change it later with the language button at the bottom right.{' '}
+        <span lang="fil">Mapapalitan mo ito mamaya gamit ang button ng wika sa kanang ibaba.</span>
       </p>
       <div role="group" aria-label="Language / Wika" className="mt-6 flex flex-col gap-3">
         {CHOICES.map((c, i) => (

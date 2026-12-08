@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as sr from './lib/a11y/screen-reader'
+import { useArrowNavigation } from './lib/a11y/arrow-navigation'
 import { useScreenChangeA11y } from './hooks/useScreenChangeA11y'
 import { ADMIN_SCREENS, APPLICANT_SCREENS, EMPLOYER_SCREENS } from './constants'
 import { loadSession, saveSession } from './lib/session'
@@ -82,6 +83,8 @@ export default function App() {
     const cleanup = sr.init(setSrEnabled)
     return cleanup
   }, [])
+  // Arrow keys move from item to item; the reader says each one (lib/a11y/arrow-navigation.ts)
+  useArrowNavigation()
 
   useScreenChangeA11y(screen, !langChosen && !user ? 'Choose your language. Piliin ang iyong wika.' : undefined)
 

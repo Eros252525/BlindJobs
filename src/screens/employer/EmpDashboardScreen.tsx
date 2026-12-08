@@ -76,7 +76,7 @@ export function EmpDashboardScreen({ user, onNavigate, onViewCandidates, onEditJ
             + Post a New Job
           </button>
           <button onClick={() => onNavigate('emp-applicants')} className="w-full text-sm border border-gray-500 rounded-md px-3 py-2 bg-white hover:bg-gray-50 flex items-center gap-1 text-gray-700">
-            <span aria-hidden="true">📋</span> View All Applicants
+            View All Applicants
           </button>
         </div>
 
@@ -108,7 +108,7 @@ export function EmpDashboardScreen({ user, onNavigate, onViewCandidates, onEditJ
                       <p className="text-xs text-gray-600 mt-0.5">{j.location} · {j.jobType} · {j.experienceLevel} · {count} Applicant{count !== 1 ? 's' : ''} · {postedAgo}</p>
                       {problem && (
                         <p className="mt-1.5 text-sm text-red-800 font-medium">
-                          <span aria-hidden="true">⚠ </span>Hidden from applicants until you fix it. {problem}
+                          Hidden from applicants until you fix it. {problem}
                         </p>
                       )}
                     </div>

@@ -33,8 +33,8 @@ function LegalDialog({ doc, onClose }: { doc: LegalDoc; onClose: () => void }) {
             <p className="sr-only">{howTo}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={t('Close {doc}', { doc: t(doc.title) })}
-            className="w-11 h-11 shrink-0 grid place-items-center rounded-md text-gray-700 hover:bg-gray-100 text-xl">
-            <span aria-hidden="true">✕</span>
+            className="min-h-11 px-4 shrink-0 rounded-md border border-gray-500 bg-white text-sm font-semibold text-gray-800 hover:bg-gray-100">
+            {t('Close')}
           </button>
         </div>
 

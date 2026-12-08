@@ -24,8 +24,8 @@ export function DisplaySettingsDialog({ settings, onChange, onClose }: {
             <p className="mt-1 text-base text-gray-700">{t('Changes apply straight away and are saved on this device.')}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={t('Close display settings')}
-            className="w-11 h-11 shrink-0 grid place-items-center rounded-md text-gray-700 hover:bg-gray-100 text-xl">
-            <span aria-hidden="true">✕</span>
+            className="min-h-11 px-4 shrink-0 rounded-md border border-gray-500 bg-white text-sm font-semibold text-gray-800 hover:bg-gray-100">
+            {t('Close')}
           </button>
         </div>
 

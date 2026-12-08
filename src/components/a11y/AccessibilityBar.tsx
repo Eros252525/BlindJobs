@@ -25,18 +25,14 @@ export function AccessibilityBar({ srEnabled, onToggleSr }: { srEnabled: boolean
       <div data-a11y-bar className="fixed bottom-4 right-4 z-50 flex flex-wrap justify-end items-center gap-2">
         <button type="button" onClick={switchLanguage} className="a11y-display-btn" lang={other.lang}
           aria-label={other.lang === 'fil' ? 'Filipino. Gawing Filipino ang wika ng page.' : 'English. Switch the page to English.'}>
-          <span aria-hidden="true" className="a11y-display-icon">🌐</span>
           <span className="a11y-label">{other.name}</span>
         </button>
         <button type="button" onClick={() => setOpen(true)} className="a11y-display-btn" aria-haspopup="dialog" aria-label={t('Display settings')}>
-          <span aria-hidden="true" className="a11y-display-icon">Aa</span>
           <span className="a11y-label">{t('Display')}</span>
         </button>
         <button type="button" onClick={onToggleSr} className={`a11y-toggle ${srEnabled ? 'is-on' : ''}`}
           aria-label={srEnabled ? t('Screen Reader: on. Click or press F2 to toggle.') : t('Screen Reader: off. Click or press F2 to toggle.')}
           aria-keyshortcuts="F2">
-          <span className="a11y-led" aria-hidden="true" />
-          <span className="text-xl" aria-hidden="true">{srEnabled ? '🔊' : '🔇'}</span>
           <span className="a11y-label">{srEnabled ? t('Screen Reader: ON') : t('Screen Reader: OFF')}</span>
           <kbd className="a11y-toggle-key">F2</kbd>
         </button>

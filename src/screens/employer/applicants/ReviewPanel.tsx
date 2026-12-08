@@ -50,7 +50,7 @@ export function ReviewPanel({ applicant, onSaved }: { applicant: Applicant; onSa
           <button key={n} type="button" aria-pressed={review.rating === n} disabled={busy}
             onClick={() => save({ ...review, rating: n }, `Rated ${n} out of 5.`)}
             className="min-h-11 min-w-11 px-3 rounded-md border border-gray-500 text-sm font-semibold text-gray-900 aria-pressed:border-[#1a4fa0] aria-pressed:bg-[#1a4fa0] aria-pressed:text-white disabled:opacity-60">
-            <span aria-hidden="true">{n}★</span><span className="sr-only">{n} out of 5</span>
+            {n}<span className="sr-only"> out of 5</span>
           </button>
         ))}
         {review.rating !== null && (

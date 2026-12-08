@@ -37,6 +37,8 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
   const [modal, setModal] = useState<Applicant | null>(null)
   // Jobs the open applicant was hired for through Blind Jobs (null while loading)
   const [hires, setHires] = useState<Hire[] | null>(null)
+  // The open applicant's PWD ID photo: a data URL, 'loading', or null when there is none
+  const [pwdPhoto, setPwdPhoto] = useState<string | null>(null)
   const [modalStep, setModalStep] = useState<'main' | 'hire' | 'reject' | 'discuss'>('main')
   const [responseMsg, setResponseMsg] = useState('')
   const [updating, setUpdating] = useState(false)
@@ -118,6 +120,13 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
     setModal(a); setModalStep('main'); setResponseMsg('')
     setHires(null)
     api.getResumeProof(a.applicantId).then(p => setHires(p.hires)).catch(() => setHires([]))
+    // The PWD ID photo the applicant added, shown in the window like the profile photo
+    setPwdPhoto(a.profile?.pwdIdFile ? 'loading' : null)
+    if (a.profile?.pwdIdFile) {
+      api.getPwdIdPhoto(a.applicantId)
+        .then(url => setPwdPhoto(cur => (cur === 'loading' ? url : cur)))
+        .catch(() => setPwdPhoto(cur => (cur === 'loading' ? null : cur)))
+    }
   }
   const closeModal = () => { setModal(null); setModalStep('main'); setResponseMsg('') }
 
@@ -193,7 +202,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
         </div>
         <button type="button" onClick={() => setTemplatesOpen(true)}
           className="min-h-11 px-4 rounded-md bg-white text-[#1a4fa0] text-sm font-semibold hover:bg-blue-50">
-          <span aria-hidden="true">✉️</span> Saved messages
+          Saved messages
         </button>
       </div>
 
@@ -268,22 +277,22 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                         )}
                         {a.review?.rating && (
                           <span className="inline-flex items-center mr-1 mb-1 bg-yellow-100 text-yellow-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">
-                            <span aria-hidden="true">{a.review.rating}★</span><span className="sr-only">Your rating: {a.review.rating} out of 5</span>
+                            Your rating: {a.review.rating} of 5
                           </span>
                         )}
                         {a.profile?.disabilityType && (
                           <span className="inline-flex items-center gap-1 mr-1 mb-1 bg-blue-50 text-blue-700 text-[10px] px-2 py-0.5 rounded-full border border-blue-200">
-                            <span aria-hidden="true">♿</span> {a.profile.disabilityType}
+                            {a.profile.disabilityType}
                           </span>
                         )}
                         {a.pwdVerified && (
                           <span className="inline-flex items-center gap-1 mb-1 bg-green-50 text-green-800 text-[10px] px-2 py-0.5 rounded-full border border-green-700 font-semibold">
-                            <span aria-hidden="true">✓</span> PWD ID verified
+                            PWD ID verified
                           </span>
                         )}
                         {a.interview && (a.stage === 'Interviewing') && (
                           <span className="block mt-1 text-xs text-gray-800">
-                            <span aria-hidden="true">📅</span> Interview {interviewWhen(a.interview.at, a.interview.minutes)}.{' '}
+                            Interview {interviewWhen(a.interview.at, a.interview.minutes)}.{' '}
                             <span className={reply?.answer === 'confirmed' ? 'font-semibold text-[#1a7a3c]' : reply ? 'font-semibold text-[#a16207]' : ''}>
                               {!reply ? 'Not answered yet.' : reply.answer === 'confirmed' ? 'Confirmed.' : 'Asked for another time.'}
                             </span>
@@ -315,7 +324,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                   </span>
                 </p>
               </div>
-              <button onClick={closeModal} aria-label="Close" className="w-9 h-9 -mr-2 -mt-1 grid place-items-center rounded-md text-gray-600 hover:text-gray-600 hover:bg-gray-100 text-xl leading-none"><span aria-hidden="true">✕</span></button>
+              <button type="button" onClick={closeModal} className="min-h-11 px-4 shrink-0 rounded-md border border-gray-500 bg-white text-sm font-semibold text-gray-800 hover:bg-gray-100">Close</button>
             </div>
 
             {/* Candidate info */}
@@ -328,8 +337,26 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                   {(!modal.profile?.username && modal.profile?.email) || 'Not shared. Reach this applicant in Messages or by phone.'}</span></div>
                 <div><span className="font-semibold">Disability:</span> <span className="text-gray-700">{modal.profile?.disabilityType || '—'}</span>{' '}
                   {modal.pwdVerified
-                    ? <span className="font-semibold text-green-800">(<span aria-hidden="true">✓ </span>PWD ID verified by Blind Jobs)</span>
-                    : <span className="text-gray-700">{modal.profile?.pwdIdFile ? '(PWD ID photo added; see below)' : '(no PWD ID photo added)'}</span>}</div>
+                    ? <span className="font-semibold text-green-800">(PWD ID verified by Blind Jobs)</span>
+                    : <span className="text-gray-700">{modal.profile?.pwdIdFile ? '(PWD ID photo below)' : '(no PWD ID photo added)'}</span>}</div>
+                {/* Added by the applicant; Blind Jobs does not check it */}
+                {modal.profile?.pwdIdFile && (
+                  <div className="sm:col-span-2">
+                    <span className="font-semibold">PWD ID:</span>{' '}
+                    {pwdPhoto === 'loading' ? <span className="text-gray-700" role="status">loading the photo…</span>
+                      : !pwdPhoto ? <span className="text-gray-700">the applicant has removed the photo.</span>
+                      : (
+                        <span className="mt-1 flex flex-wrap items-end gap-3">
+                          <img src={pwdPhoto} alt={`PWD ID of ${fullName(modal)}, as the applicant uploaded it`}
+                            className="max-h-56 max-w-full rounded-lg border border-gray-400 bg-white object-contain" />
+                          <button type="button" onClick={() => openDataUrl(pwdPhoto)}
+                            className="min-h-11 px-4 rounded-md border border-gray-500 bg-white text-gray-800 text-sm font-semibold hover:bg-gray-100">
+                            Open full size<span className="sr-only"> (opens in a new tab)</span>
+                          </button>
+                        </span>
+                      )}
+                  </div>
+                )}
                 <div><span className="font-semibold">Phone:</span> <span className="text-gray-700">{formatMobile(modal.profile?.mobile) || '—'}</span></div>
                 <div><span className="font-semibold">Location:</span> <span className="text-gray-700">{modal.profile?.location || '—'}</span></div>
                 <div className="sm:col-span-2"><span className="font-semibold">Skills:</span> <span className="text-gray-700">{(modal.profile?.skills || []).filter(Boolean).join(', ') || '—'}</span></div>
@@ -346,7 +373,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                       ...hires.map(h => `Hired as ${h.jobTitle}${h.company ? ` at ${h.company}` : ''} through Blind Jobs, ${formatDate(h.hiredAt)}`),
                     ].filter(Boolean)
                     return facts.length
-                      ? <ul className="mt-1 space-y-0.5 text-green-800 font-semibold">{facts.map(f => <li key={f}><span aria-hidden="true">✓ </span>{f}</li>)}</ul>
+                      ? <ul className="mt-1 space-y-0.5 text-green-800 font-semibold">{facts.map(f => <li key={f}>{f}</li>)}</ul>
                       : <span className="text-gray-700">nothing yet; the rest is as the applicant wrote it.</span>
                   })()}
                 </div>
@@ -354,22 +381,12 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                   <button type="button" disabled={hires === null}
                     onClick={() => modal.profile && openPrintableResume(modal.profile, { pwdVerified: !!modal.pwdVerified, hires: hires || [] }, englishText, 'en')}
                     className="min-h-11 px-4 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] text-sm font-semibold hover:bg-blue-50 disabled:opacity-60">
-                    <span aria-hidden="true">⬇️</span> Print or save resume<span className="sr-only"> (opens in a new tab)</span>
+                    Print or save resume<span className="sr-only"> (opens in a new tab)</span>
                   </button>
                   {modal.profile?.resumeFile && (
                     <button type="button" onClick={() => api.downloadResumeFile(modal.applicantId).catch((e: any) => toast(e.message, 'error'))}
                       className="min-h-11 px-4 rounded-md border border-gray-500 bg-white text-gray-800 text-sm font-semibold hover:bg-gray-100">
-                      <span aria-hidden="true">📄</span> Download the applicant's own file ({modal.profile.resumeFile.name})
-                    </button>
-                  )}
-                  {/* Added by the applicant; Blind Jobs does not check it */}
-                  {modal.profile?.pwdIdFile && (
-                    <button type="button"
-                      onClick={() => api.getPwdIdPhoto(modal.applicantId)
-                        .then(url => { if (!url) throw new Error('The applicant has removed the photo.'); openDataUrl(url) })
-                        .catch((e: any) => toast(e.message, 'error'))}
-                      className="min-h-11 px-4 rounded-md border border-gray-500 bg-white text-gray-800 text-sm font-semibold hover:bg-gray-100">
-                      <span aria-hidden="true">🆔</span> View the applicant's PWD ID photo<span className="sr-only"> (opens in a new tab)</span>
+                      Download the applicant's own file ({modal.profile.resumeFile.name})
                     </button>
                   )}
                 </div>
@@ -404,16 +421,16 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                   </div>
                   <button onClick={() => startDiscussion(modal)}
                     className="w-full mb-3 min-h-11 bg-white border border-[#1a4fa0] text-[#1a4fa0] hover:bg-blue-50 font-semibold rounded-full py-2.5 text-sm flex items-center justify-center gap-2 transition-colors">
-                    <span aria-hidden="true">💬</span> Discuss accommodations
+                    Discuss accommodations
                   </button>
                   <div className="flex gap-3 pt-2">
                     <button onClick={() => setModalStep('hire')}
                       className="flex-1 bg-[#1a7a3c] hover:bg-[#155f30] text-white font-semibold rounded-full py-2.5 text-sm flex items-center justify-center gap-2 transition-colors">
-                      <span aria-hidden="true">✅</span> Accept &amp; Hire
+                      Accept &amp; Hire
                     </button>
                     <button onClick={() => setModalStep('reject')}
                       className="flex-1 bg-red-700 hover:bg-red-800 text-white font-semibold rounded-full py-2.5 text-sm flex items-center justify-center gap-2 transition-colors">
-                      <span aria-hidden="true">✕</span> Reject Application
+                      Reject Application
                     </button>
                   </div>
                 </>

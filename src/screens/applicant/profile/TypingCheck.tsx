@@ -72,7 +72,7 @@ export function TypingCheck({ userId, tested, onSaved }: {
   return (
     <section aria-labelledby="tc-title" className={`mb-4 rounded-xl border-2 p-4 sm:p-5 ${passed ? 'border-green-700 bg-green-50' : 'border-[#1a4fa0] bg-blue-50'}`}>
       <h2 id="tc-title" tabIndex={-1} className="font-bold text-gray-900 focus:outline-none">
-        {passed ? <><span aria-hidden="true">✓ </span>{t('Typing tested')}</> : t('Typing check')}
+        {passed ? <>{t('Typing tested')}</> : t('Typing check')}
       </h2>
       <p className="mt-1 text-sm text-gray-900">
         {passed
@@ -98,7 +98,7 @@ export function TypingCheck({ userId, tested, onSaved }: {
             className="rounded-lg border border-gray-500 bg-white p-3 text-lg text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a4fa0]" lang={getLang() === 'fil' ? 'fil' : 'en'}>
             {passage}
           </p>
-          {canSpeak && <button type="button" onClick={speak} className={BTN_SECONDARY}><span aria-hidden="true">🔊 </span>{t('Read the sentence aloud')}</button>}
+          {canSpeak && <button type="button" onClick={speak} className={BTN_SECONDARY}>{t('Read the sentence aloud')}</button>}
           <div>
             <label htmlFor="tc-typed" className="field-label">{t('Type the sentence here')}</label>
             <textarea id="tc-typed" className="input min-h-24 text-lg" value={typed} onChange={(e) => type(e.target.value)}

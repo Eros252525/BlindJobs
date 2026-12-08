@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { t } from '@/lib/i18n'
-import { fullDateTime, initials, stageColor } from '@/lib/format'
+import { fullDateTime, stageColor } from '@/lib/format'
 import type { InboxThread, MyApplication } from '@/types'
 import { ApplicationRow } from './ApplicationRow'
 
@@ -47,19 +47,14 @@ export function InboxList({ rows, otherName, selected, onToggleSelect, onToggleP
               aria-label={t('Select the conversation with {name}', { name })} className="w-5 h-5 shrink-0 accent-[#1a4fa0]" />
             <button type="button" onClick={() => onTogglePin(item)} aria-pressed={item.pinned}
               aria-label={t(item.pinned ? 'Unpin the conversation with {name}' : 'Pin the conversation with {name}', { name })}
-              className={`w-9 h-9 shrink-0 grid place-items-center rounded-md hover:bg-gray-100 ${item.pinned ? 'text-[#1a4fa0]' : 'text-gray-600'}`}>
-              {/* filled when pinned, outlined when not: the shape changes, not only the colour */}
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill={item.pinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-                <path d="M9 3h6l-1 6 4 4H6l4-4-1-6zM12 17v5" />
-              </svg>
+              className={`min-h-11 px-3 shrink-0 rounded-md border text-sm font-semibold hover:bg-gray-100 ${item.pinned ? 'border-[#1a4fa0] text-[#1a4fa0]' : 'border-gray-500 text-gray-800'}`}>
+              {/* the word changes, not only the colour */}
+              {item.pinned ? t('Unpin') : t('Pin')}
             </button>
 
             {/* the row's main action: open the conversation */}
             <button type="button" onClick={() => onOpen(item)} data-speak={spoken} aria-label={spoken}
               className="flex-1 min-w-0 flex items-center gap-3 text-left min-h-12 rounded-md">
-              <span aria-hidden="true" className="w-11 h-11 shrink-0 rounded-full bg-[#eef3fb] text-[#1a4fa0] font-bold grid place-items-center">
-                {initials(name)}
-              </span>
               <span className="flex-1 min-w-0">
                 <span className={`block text-base text-gray-900 truncate ${unread ? 'font-bold' : 'font-medium'}`}>
                   {name} <span className="font-normal text-gray-700">({item.count})</span>

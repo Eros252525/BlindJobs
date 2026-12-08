@@ -101,7 +101,7 @@ function ToastItem({ item, held, onDismiss }: { item: Toast; held: boolean; onDi
     <div className={`toast ${TOAST_STYLE[item.type]} ${leaving ? 'is-leaving' : ''}`}>
       <p className="flex-1">{item.msg}</p>
       <button type="button" className="toast-close" onClick={onDismiss} aria-label={t('Dismiss: {msg}', { msg: item.msg })}>
-        <span aria-hidden="true">✕</span>
+        {t('Dismiss')}
       </button>
     </div>
   )

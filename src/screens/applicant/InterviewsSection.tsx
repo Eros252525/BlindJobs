@@ -29,7 +29,7 @@ export function InterviewsSection({ user, reload }: { user: User; reload: number
   return (
     <section aria-labelledby="dash-interviews" className="rounded-xl border-2 border-[#1a4fa0] bg-white p-4 sm:p-5">
       <h2 id="dash-interviews" className="font-bold text-gray-900">
-        <span aria-hidden="true">📅</span> {t(shown.length === 1 ? 'Your interview' : 'Your interviews')}
+        {t(shown.length === 1 ? 'Your interview' : 'Your interviews')}
       </h2>
       <ul className="mt-3 space-y-4">
         {shown.map(x => (
@@ -127,7 +127,7 @@ function InterviewCard({ user, item, onReplied }: { user: User; item: MyIntervie
         {!past && !asking && (
           <button type="button" onClick={addToCalendar} aria-describedby={`${base}-title`}
             className="min-h-11 px-4 rounded-md border border-gray-500 bg-white text-sm font-semibold text-gray-900 hover:bg-gray-50">
-            <span aria-hidden="true">🗓️</span> {t('Add to my calendar')}
+            {t('Add to my calendar')}
           </button>
         )}
       </div>

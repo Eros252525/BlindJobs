@@ -1,4 +1,4 @@
-// What makes a job "match" an applicant. Shared by the Jobs screen (the ✓ on a
+// What makes a job "match" an applicant. Shared by the Jobs screen (the matching skills named on a
 // skill), job suggestions and the new-job notifications, so they never disagree.
 import { t } from '@/lib/i18n'
 import type { ApplicantProfile, Job } from '@/types'

@@ -127,14 +127,11 @@ export function NavBell({ userId, role, onNavigate, msgScreen, updatesScreen, on
       <p role="status" className="sr-only">{spoken}</p>
       <button data-popover-trigger onClick={() => setOpen(o => !o)}
         aria-label={count > 0 ? t('Notifications, {n} unread', { n: count }) : t('Notifications')} aria-expanded={open}
-        className={`nav-bell relative text-xl w-9 h-9 rounded-full flex items-center justify-center ${open ? 'bg-blue-50' : ''}`}>
-        <span aria-hidden="true" className={count > 0 ? 'bell-ring' : ''}>🔔</span>
+        className={`min-h-11 px-3 rounded-md border border-gray-500 text-sm font-semibold text-gray-800 flex items-center gap-2 hover:bg-gray-100 ${open ? 'bg-blue-50' : 'bg-white'}`}>
+        {t('Notifications')}
         {count > 0 && (
-          <span aria-hidden="true" className="absolute top-0 right-0 flex">
-            <span className="absolute inset-0 rounded-full bg-red-400 nav-ping opacity-75" />
-            <span className="relative bg-red-700 text-white text-[9px] font-bold rounded-full min-w-[16px] h-4 flex items-center justify-center px-0.5">
-              {count > 9 ? '9+' : count}
-            </span>
+          <span aria-hidden="true" className="bg-red-700 text-white text-sm font-bold rounded-full min-w-6 h-6 px-1.5 flex items-center justify-center">
+            {count > 9 ? '9+' : count}
           </span>
         )}
       </button>
@@ -149,7 +146,7 @@ export function NavBell({ userId, role, onNavigate, msgScreen, updatesScreen, on
             <div className="px-4 py-2 border-b border-gray-100">
               <button type="button" onClick={markAllRead} disabled={marking}
                 className="w-full min-h-9 rounded-md border border-[#1a4fa0] text-sm font-semibold text-[#1a4fa0] hover:bg-blue-50 disabled:opacity-60">
-                {marking ? 'Marking…' : <><span aria-hidden="true">✓ </span>{t('Mark all as read')}</>}
+                {marking ? 'Marking…' : <>{t('Mark all as read')}</>}
               </button>
             </div>
           )}
@@ -195,7 +192,7 @@ export function NavBell({ userId, role, onNavigate, msgScreen, updatesScreen, on
           <div className="px-4 py-2.5 border-t border-gray-100">
             <button onClick={handleGoToMessages}
               className="w-full min-h-6 text-xs font-semibold text-[#1a4fa0] hover:underline text-center">
-              {t('View all messages →')}
+              {t('View all messages')}
             </button>
           </div>
         </div>

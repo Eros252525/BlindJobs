@@ -79,7 +79,7 @@ export function ThreadView({ user, thread, otherName, backLabel, onBack, applied
   return (
     <div className="flex flex-col flex-1 min-h-[28rem]">
       <div className="px-4 sm:px-6 py-4 border-b border-gray-200 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onBack} className={BTN_SECONDARY}><span aria-hidden="true">‹ </span>{backLabel}</button>
+        <button type="button" onClick={onBack} className={BTN_SECONDARY}>{backLabel}</button>
         <div className="min-w-0 flex-1">
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-gray-900 focus:outline-none">{otherName}</h2>
           <p className="text-sm text-gray-700">{thread.jobTitle}{applied ? ` · ${t('You applied, status {stage}', { stage: t(applied.stage) })}` : ''}</p>
@@ -117,7 +117,7 @@ export function ThreadView({ user, thread, otherName, backLabel, onBack, applied
               <div className="max-w-[75%] flex flex-col">
                 <div className={`px-4 py-2.5 rounded-xl text-sm ${m.deleted ? 'bg-white border border-dashed border-gray-400 text-gray-700' : mine ? 'bg-[#1a7a3c] text-white' : 'bg-white border border-gray-200 text-gray-800'}`}>
                   {m.deleted
-                    ? <p><span className="sr-only">{mine ? 'You' : m.senderName}: </span><span aria-hidden="true">🚫 </span>{t('This message was deleted')}</p>
+                    ? <p><span className="sr-only">{mine ? 'You' : m.senderName}: </span>{t('This message was deleted')}</p>
                     : <p className="whitespace-pre-line"><span className="sr-only">{mine ? 'You' : m.senderName} said: </span>{m.text}</p>}
                   <p className={`text-[10px] mt-1 ${mine && !m.deleted ? 'text-green-100' : 'text-gray-600'}`}>
                     {fullDateTime(m.sentAt)}

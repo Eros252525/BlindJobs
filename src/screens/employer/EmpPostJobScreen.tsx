@@ -123,7 +123,7 @@ export function EmpPostJobScreen({ user, onNavigate, editJobId }: {
     <div className="flex-1 flex p-4 sm:p-6 pb-24 sm:pb-24">
       <form onSubmit={handlePublish} noValidate className="bg-white rounded-xl shadow-sm border border-gray-200 w-full p-6 sm:p-8 flex flex-col">
         <div className="mb-6 pb-6 border-b border-gray-100">
-          <h1 className="text-xl font-bold text-[#1a4fa0] mb-1"><span aria-hidden="true">📄</span> {editJobId ? 'Edit Job Post' : 'Post a New Job'}</h1>
+          <h1 className="text-xl font-bold text-[#1a4fa0] mb-1">{editJobId ? 'Edit Job Post' : 'Post a New Job'}</h1>
           <p className="text-sm text-gray-600">Fill out the role information details below.</p>
           {editing && statusBefore.current === 'Active' && (
             <p role="status" className="mt-3 rounded-lg border-2 border-[#a16207] bg-yellow-50 p-3 text-sm text-gray-900 max-w-3xl">

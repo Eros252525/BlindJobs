@@ -16,11 +16,11 @@ export function ApplicationRow({ app, onOpenJob }: { app: MyApplication; onOpenJ
       <span aria-hidden="true" className="w-9 shrink-0" />
       <button type="button" onClick={() => onOpenJob(job.id)} aria-label={spoken} data-speak={spoken}
         className="flex-1 min-w-0 flex items-center gap-3 text-left min-h-12 rounded-md">
-        <span aria-hidden="true" className="w-11 h-11 shrink-0 rounded-full bg-green-50 text-xl grid place-items-center">💼</span>
+        
         <span className="flex-1 min-w-0">
           <span className="block text-base font-medium text-gray-900 truncate">You applied for {job.jobTitle}</span>
           <span className="block text-sm text-gray-700 truncate">{job.companyName}{job.location ? ` · ${job.location}` : ''}</span>
-          <span className="block text-xs text-[#1a7a3c] font-semibold">{t('View the job you applied for ›')}</span>
+          <span className="block text-xs text-[#1a7a3c] font-semibold">{t('View the job you applied for')}</span>
         </span>
         <span className="shrink-0 flex flex-col items-end gap-1">
           <span className="text-xs text-gray-600 whitespace-nowrap">{fullDateTime(appliedAt)}</span>

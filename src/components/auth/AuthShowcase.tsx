@@ -95,8 +95,8 @@ export function AuthShowcase({ heading }: { heading: string }) {
       </div>
 
       <ul className="auth-showcase-points">
-        <li><span aria-hidden="true">⌨</span>{t('Every action works with Tab and Enter.')}</li>
-        <li><span aria-hidden="true">🔊</span>{t('Press F2 to hear the focused item with the built-in reader.')}</li>
+        <li>{t('Every action works with Tab and Enter.')}</li>
+        <li>{t('Press F2 to hear the focused item with the built-in reader.')}</li>
         <li><span aria-hidden="true">⠃</span>{t('Errors name the missing field and take you straight to it.')}</li>
       </ul>
     </aside>

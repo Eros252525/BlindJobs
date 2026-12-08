@@ -357,7 +357,7 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
                 <p id="pf-email-help" className="mt-1 text-sm text-gray-600">
                   {t('Only if you have one. After you save, we email a code to confirm it; then it can be used to reset a forgotten password. You still sign in with your username, and employers do not see it.')}
                   {profile.email && profile.email === saved.current.profile.email && (
-                    <strong className="block mt-1">{saved.current.profile.emailVerified ? `✓ ${t('Confirmed')}` : t('Not confirmed yet')}</strong>
+                    <strong className="block mt-1">{saved.current.profile.emailVerified ? t('Confirmed') : t('Not confirmed yet')}</strong>
                   )}
                 </p>
               </FormField>
@@ -512,7 +512,7 @@ function ChipGroup({ id, label, options, selected, onToggle }: {
           return (
             <button type="button" key={o} aria-pressed={on} onClick={() => onToggle(o)}
               className={`text-sm px-3 py-1.5 min-h-11 rounded-full border font-medium transition-colors ${on ? 'bg-[#1a4fa0] text-white border-[#1a4fa0]' : 'bg-white text-gray-700 border-gray-500 hover:border-[#1a4fa0] hover:text-[#1a4fa0]'}`}>
-              {on ? '✓ ' : ''}{t(o)}
+              {t(o)}
             </button>
           )
         })}

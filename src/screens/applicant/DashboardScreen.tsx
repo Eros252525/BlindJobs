@@ -93,13 +93,13 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
   // `spoken` is the tile's whole label for screen readers: the visible parts are
   // separate lines, which would otherwise run together as "Applications 0 0 in progress"
   const tiles = [
-    { icon: '🧑', label: t('My Profile'), value: t('Edit'), sub: t('Update your resume'), target: 'profile' as Screen,
+    { label: t('My Profile'), value: t('Edit'), sub: t('Update your resume'), target: 'profile' as Screen,
       spoken: t('My Profile: edit, update your resume.') },
-    { icon: '📨', label: t('Applications'), value: apps?.length ?? '–', sub: t('{progress} in progress · {hired} hired', { progress: inProgress, hired }), target: 'jobs' as Screen,
+    { label: t('Applications'), value: apps?.length ?? '–', sub: t('{progress} in progress · {hired} hired', { progress: inProgress, hired }), target: 'jobs' as Screen,
       spoken: apps ? t('Applications: {total} total, {progress} in progress, {hired} hired.', { total: apps.length, progress: inProgress, hired }) : t('Applications: loading.') },
-    { icon: '🔍', label: t('Open Jobs'), value: jobs ? openJobs.length : '–', sub: t('Browse all listings'), target: 'jobs' as Screen,
+    { label: t('Open Jobs'), value: jobs ? openJobs.length : '–', sub: t('Browse all listings'), target: 'jobs' as Screen,
       spoken: jobs ? t('Open Jobs: {n}. Browse all listings.', { n: openJobs.length }) : t('Open Jobs: loading.') },
-    { icon: '💬', label: t('Messages'), value: convCount, sub: t(convCount === 1 ? 'conversation' : 'conversations'), target: 'messages' as Screen,
+    { label: t('Messages'), value: convCount, sub: t(convCount === 1 ? 'conversation' : 'conversations'), target: 'messages' as Screen,
       spoken: t(convCount === 1 ? 'Messages: {n} conversation.' : 'Messages: {n} conversations.', { n: convCount }) },
   ]
 
@@ -107,7 +107,7 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
     <div className="flex-1 flex flex-col gap-5 p-4 sm:p-6 pb-24 sm:pb-24">
       <header className="flex flex-wrap items-end justify-between gap-2 text-white">
         <div>
-          <h1 className="text-2xl font-bold">{t('Welcome back, {name}!', { name: user.name })} <span aria-hidden="true">🦯</span></h1>
+          <h1 className="text-2xl font-bold">{t('Welcome back, {name}!', { name: user.name })}</h1>
           <p className="text-sm">{t('Here\'s what\'s happening with your job search.')}</p>
         </div>
         <p className="text-xs"><strong>{t('Tab')}</strong> {t('moves between tiles and lists ·')} <strong>{t('Enter')}</strong> {t('to open')}</p>
@@ -161,7 +161,6 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
           <button key={item.label} onClick={() => onNavigate(item.target)}
             aria-label={item.spoken} data-speak={item.spoken}
             className="min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-center gap-4 text-left hover:shadow-md hover:border-[#1a7a3c] transition-all">
-            <span aria-hidden="true" className="text-3xl w-12 h-12 rounded-xl bg-[#f0f2f5] grid place-items-center shrink-0">{item.icon}</span>
             <span className="min-w-0">
               <span className="block text-xs font-semibold uppercase tracking-wide text-gray-600">{item.label}</span>
               <span className="block text-2xl font-bold text-gray-900 leading-tight">{item.value}</span>
@@ -192,7 +191,7 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
               <button key={job.id} onClick={() => onOpenJob(job.id)}
                 data-speak={t('{job} at {company}. Status: {stage}', { job: job.jobTitle, company: job.companyName, stage: t(stage) })}
                 className="w-full text-left px-3 py-3 rounded-lg flex items-center gap-3 hover:bg-gray-50 transition-colors">
-                <span aria-hidden="true" className="w-10 h-10 rounded-lg bg-[#eef3fb] grid place-items-center text-lg shrink-0">💼</span>
+                
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-semibold text-gray-900 truncate">{job.jobTitle}</span>
                   <span className="block text-xs text-gray-600 truncate">{job.companyName} · {job.location || 'Remote'}</span>
@@ -207,7 +206,7 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
         <section aria-labelledby="dash-latest" className="bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col min-h-[18rem]">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 id="dash-latest" className="font-bold text-gray-900">{suggested.length ? 'Suggested Jobs for You' : 'Latest Job Openings'}</h2>
-            <button onClick={() => onNavigate('jobs')} className="min-h-6 px-1 text-xs font-semibold text-[#1a4fa0] hover:underline">{t('View all →')}</button>
+            <button onClick={() => onNavigate('jobs')} className="min-h-6 px-1 text-xs font-semibold text-[#1a4fa0] hover:underline">{t('View all jobs')}</button>
           </div>
           <div className="flex-1 overflow-y-auto p-2">
             {!jobs ? (
@@ -224,7 +223,7 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
                       job.salary ? t('salary {amount}', { amount: formatSalary(job.salary) }) : '', t('Posted {when}', { when: timeAgo(job.createdAt, now) }),
                       reasonFor(job.id) ? t('Suggested: {why}', { why: reasonFor(job.id)! }) : ''].filter(Boolean).join('. ')}
                     className="flex-1 min-w-[10rem] text-left px-2 py-3 flex items-center gap-3">
-                    <span aria-hidden="true" className="w-10 h-10 rounded-lg bg-green-50 grid place-items-center text-lg shrink-0">⌨️</span>
+                    
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-gray-900 truncate">{job.jobTitle}</span>
                       <span className="block text-xs text-gray-600 truncate">
@@ -234,7 +233,7 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
                     </span>
                   </button>
                   {applied ? (
-                    <span className="text-xs font-semibold text-green-700 bg-green-100 px-3 py-1.5 rounded-full shrink-0">{t('✓ Applied')}</span>
+                    <span className="text-xs font-semibold text-green-700 bg-green-100 px-3 py-1.5 rounded-full shrink-0">{t('Applied')}</span>
                   ) : (
                     <button onClick={() => handleQuickApply(job)} disabled={applyingId === job.id}
                       data-speak={t('Apply to {job}', { job: job.jobTitle })} aria-label={t('Apply to {job}', { job: job.jobTitle })}

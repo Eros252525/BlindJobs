@@ -60,7 +60,8 @@ export function AppNav({ active, user, onNavigate, home, links, msgScreen, menuI
       <button type="button" onClick={() => onNavigate(home)} data-speak="blind jobs, home" aria-label={t('Blind Jobs, home')}
         className="nav-logo text-lg font-bold flex items-center gap-2.5 shrink-0">
         <img src="/images/logo.jpg" alt="" className="nav-logo-mark" />
-        <span aria-hidden="true"><span className="text-[#1a4fa0]">blind</span><span className="text-gray-900">jobs</span></span>
+        {/* the word goes on narrow phones, so Notifications, Account and Menu still fit */}
+        <span aria-hidden="true" className="hidden min-[480px]:inline"><span className="text-[#1a4fa0]">blind</span><span className="text-gray-900">jobs</span></span>
       </button>
 
       <div ref={trackRef} className="nav-track hidden md:flex">
@@ -77,7 +78,7 @@ export function AppNav({ active, user, onNavigate, home, links, msgScreen, menuI
               aria-current={isActive ? 'page' : undefined}
               data-speak={isActive ? t('{page}, current page', { page: t(l.label) }) : t(l.label)}
               className={`nav-link ${isActive ? 'nav-link-active' : ''}`}>
-              <span aria-hidden="true" className="nav-link-icon">{l.icon}</span>{t(l.label)}
+              {t(l.label)}
             </button>
           )
         })}
@@ -89,10 +90,9 @@ export function AppNav({ active, user, onNavigate, home, links, msgScreen, menuI
           <span className="w-px h-7 bg-gradient-to-b from-transparent via-gray-200 to-transparent mx-1" aria-hidden="true" />
         </>}
         <UserMenu user={user} onNavigate={onNavigate} items={menuItems} />
-        <button onClick={() => setMobileOpen(o => !o)} aria-expanded={mobileOpen} aria-controls="nav-mobile"
-          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-          data-speak={mobileOpen ? t('Close menu') : t('Open menu')} className="nav-burger md:hidden">
-          <span aria-hidden="true" className={mobileOpen ? 'is-open' : ''}><i /><i /><i /></span>
+        <button type="button" onClick={() => setMobileOpen(o => !o)} aria-expanded={mobileOpen} aria-controls="nav-mobile"
+          className="md:hidden min-h-11 px-3 rounded-md border border-gray-500 bg-white text-sm font-semibold text-gray-800 hover:bg-gray-100">
+          {mobileOpen ? t('Close menu') : t('Menu')}
         </button>
       </div>
 
@@ -102,7 +102,7 @@ export function AppNav({ active, user, onNavigate, home, links, msgScreen, menuI
             <button key={l.target} onClick={() => onNavigate(l.target)}
               aria-current={active === l.target ? 'page' : undefined} data-speak={t(l.label)}
               className={`nav-mobile-link ${active === l.target ? 'is-active' : ''}`}>
-              <span aria-hidden="true">{l.icon}</span>{t(l.label)}
+              {t(l.label)}
             </button>
           ))}
         </div>

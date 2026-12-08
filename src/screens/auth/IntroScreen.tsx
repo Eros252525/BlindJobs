@@ -6,11 +6,12 @@ import * as sr from '@/lib/a11y/screen-reader'
 
 // `spoken` is what the built-in reader says for the row in the tutorial it reads
 // when the app opens; keep it in step with `label`.
-type GuideItem = { keys: string[]; icon?: string; label: string; spoken: string }
+type GuideItem = { keys: string[]; label: string; spoken: string }
 
 // Labels are kept to one line at desktop width so the whole guide fits on screen;
 // the key badges carry the rest (e.g. "Shift + Tab").
 const KEYBOARD: GuideItem[] = [
+  { keys: ['Arrow keys'], label: 'Move to the nearest item; the reader says it', spoken: 'Press the arrow keys to move to the nearest item up, down, left or right. The screen reader says each one.' },
   { keys: ['Tab'], label: 'Next item (Shift + Tab goes back)', spoken: 'Press Tab to go to the next item, and Shift plus Tab to go back.' },
   { keys: ['Enter'], label: 'Press the focused button or link', spoken: 'Press Enter to press the button or link you are on.' },
   { keys: ['Esc'], label: 'Close a menu or pop-up', spoken: 'Press Escape to close a menu or pop-up.' },
@@ -18,10 +19,10 @@ const KEYBOARD: GuideItem[] = [
 ]
 
 const MOUSE: GuideItem[] = [
-  { keys: ['Click'], icon: '🖱', label: 'Press any button, link or field', spoken: 'Click any button, link or field to press it.' },
-  { keys: ['Scroll'], icon: '🖱', label: 'Move up and down the page', spoken: 'Scroll to move up and down the page.' },
-  { keys: ['Screen Reader'], icon: '🔊', label: 'Bottom-right button: reader on or off', spoken: 'The Screen Reader button at the bottom right turns the reader on or off.' },
-  { keys: ['Display'], icon: 'Aa', label: 'Bottom-right: text size, font and colours', spoken: 'The Display button next to it changes text size, font and colours.' },
+  { keys: ['Click'], label: 'Press any button, link or field', spoken: 'Click any button, link or field to press it.' },
+  { keys: ['Scroll'], label: 'Move up and down the page', spoken: 'Scroll to move up and down the page.' },
+  { keys: ['Screen Reader'], label: 'Bottom-right button: reader on or off', spoken: 'The Screen Reader button at the bottom right turns the reader on or off.' },
+  { keys: ['Display'], label: 'Bottom-right: text size, font and colours', spoken: 'The Display button next to it changes text size, font and colours.' },
 ]
 
 const TUTORIAL = [
@@ -44,7 +45,7 @@ function GuideList({ id, title, items }: { id: string; title: string; items: Gui
             <dt className="flex flex-wrap gap-1.5">
               <span className="sr-only">{s.keys.join(' ')}</span>
               {s.keys.map(k => (
-                <KeyBadge key={k}>{s.icon && <span aria-hidden="true" className="mr-1.5">{s.icon}</span>}{k}</KeyBadge>
+                <KeyBadge key={k}>{k}</KeyBadge>
               ))}
             </dt>
             <dd className="text-gray-800">{t(s.label)}</dd>

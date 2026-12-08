@@ -121,7 +121,6 @@ export function MessagesScreen({ user, onOpenJob, onFindJobs }: {
                 <li key={f.id} className="shrink-0">
                   <button type="button" onClick={() => pickFolder(f.id)} aria-current={f.id === folder ? 'page' : undefined}
                     className={`w-full min-h-12 px-5 flex items-center gap-3 text-left text-sm font-semibold border-l-4 ${f.id === folder ? 'border-[#1a4fa0] bg-[#eef3fb] text-[#1a4fa0]' : 'border-transparent text-gray-800 hover:bg-gray-50'}`}>
-                    <span aria-hidden="true">{f.icon}</span>
                     <span className="flex-1">{t(f.label)}</span>
                     {counts[f.id] > 0 && (
                       <span className={`text-xs rounded-full px-2 py-0.5 ${f.id === 'unread' ? 'bg-[#1a4fa0] text-white' : 'bg-gray-100 text-gray-700'}`}>
@@ -164,7 +163,7 @@ export function MessagesScreen({ user, onOpenJob, onFindJobs }: {
                     </>
                   ) : counts.unread > 0 && (
                     <button type="button" disabled={busy} onClick={() => markRead(all.filter(item => item.unread > 0).map(item => item.id))} className={ACTION}>
-                      <span aria-hidden="true">✓ </span>Mark all as read
+                      Mark all as read
                     </button>
                   )}
                 </div>
@@ -188,7 +187,6 @@ export function MessagesScreen({ user, onOpenJob, onFindJobs }: {
                     empty={
                       // an empty folder still fills the space, and says what will appear and how
                       <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-16">
-                        <span aria-hidden="true" className="text-6xl mb-4">{FOLDERS.find(f => f.id === folder)!.icon}</span>
                         <p className="text-lg font-semibold text-gray-900">{folder === 'all' ? t('Your inbox is empty') : t('No conversations in {folder}', { folder: folderLabel(folder) })}</p>
                         <p className="mt-1 text-sm text-gray-700 max-w-md">{t(FOLDERS.find(f => f.id === folder)!.empty)}</p>
                         {onFindJobs && (folder === 'all' || folder === 'sent') && (

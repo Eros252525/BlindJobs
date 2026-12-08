@@ -58,6 +58,7 @@ blindss/
 │   │   ├── a11y/
 │   │   │   ├── display-settings.ts   Text size, font, colours, spacing (saved per device)
 │   │   │   ├── screen-reader.ts      Built-in reader (F2 toggles it)
+│   │   │   ├── arrow-navigation.ts   Arrow keys move item to item; the reader says each one
 │   │   │   └── braille.ts            Braille dot patterns for letters
 │   │   ├── api/                Everything that talks to Supabase; screens import '@/lib/api'
 │   │   │   ├── client.ts             The connection, the key → JSON helpers, the storage layout
@@ -108,7 +109,7 @@ blindss/
 │       ├── components.css      .input, .btn-primary, .field-label
 │       ├── nav.css             Navbar
 │       ├── auth.css            Signed-out screens + the blue braille backdrop
-│       ├── a11y-toggle.css     Bottom-right buttons: language, Display, Screen Reader (icons only on
+│       ├── a11y-toggle.css     Bottom-right buttons: language, Display, Screen Reader (tighter on
 │       │                       phones and at large text sizes)
 │       ├── toast.css           Pop-up messages
 │       ├── readability.css     Minimum text sizes and contrast for low vision
@@ -450,6 +451,7 @@ native speaker, ideally one who uses a screen reader, before launch.
 
 | Key | Does |
 |---|---|
+| Arrow keys | Move to the nearest item up, down, left or right; the reader says it. Up from the page reaches the menu bar; in a dialog they stay inside it. In a text field they move the caret until its edge; in a dropdown Up/Down change the choice (`src/lib/a11y/arrow-navigation.ts`) |
 | Tab / Shift+Tab | Next / previous item |
 | Enter | Press the focused button |
 | Esc | Close a menu or pop-up |
@@ -462,7 +464,9 @@ The built-in reader starts on and reads the whole page when the app opens. Mutin
 ## Accessibility rules for changes
 
 - Every input has a visible `<label>`; required/optional is written in words.
-- Icon-only buttons get an `aria-label`; decorative icons get `aria-hidden="true"`.
+- No icons: every button and link says what it does in words (icons, emoji and the
+  initials circles were removed on December 9, 2026, after the thesis panel asked what
+  they added). A button's `aria-label`, if it has one, starts with its visible words.
 - Status changes (saved, applied, errors) are announced through a `role="status"`
   or `role="alert"` region, or a toast.
 - No text below 14px; secondary text no lighter than gray-700.

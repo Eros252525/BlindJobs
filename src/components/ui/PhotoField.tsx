@@ -1,21 +1,20 @@
 import { useRef, useState } from 'react'
 import { t } from '@/lib/i18n'
-import { initials } from '@/lib/format'
 import { photoToDataUrl } from '@/lib/photo'
 import { Spinner } from './Spinner'
 
 /**
- * The profile photo: the picture (or initials when there is none), a button to
- * choose one, and one to remove it. The file box itself is hidden; a real button
- * opens it, so the control is reached and named like every other button.
- * Changes are only kept when the form is saved, and the status line says so.
- * `stacked` puts the picture above the buttons, for a narrow corner of a page, with
- * no label or help text: just the picture and the buttons.
+ * The profile photo: the picture (nothing when there is none: no initials or icon in
+ * its place), a button to choose one, and one to remove it. The file box itself is
+ * hidden; a real button opens it, so the control is reached and named like every
+ * other button. Changes are only kept when the form is saved, and the status line
+ * says so. `stacked` puts the picture above the buttons, for a narrow corner of a
+ * page, with no label or help text: just the picture and the buttons.
  */
-export function PhotoField({ id, name, value, onChange, stacked = false }: {
+export function PhotoField({ id, value, onChange, stacked = false }: {
   id: string
-  /** The applicant's name, for the initials shown without a photo. */
-  name: string
+  /** No longer used (it was for the initials shown without a photo). */
+  name?: string
   value?: string | null
   onChange: (dataUrl: string | null) => void
   stacked?: boolean
@@ -49,19 +48,15 @@ export function PhotoField({ id, name, value, onChange, stacked = false }: {
 
   return (
     <div className={stacked ? 'flex flex-col items-center text-center gap-3 w-64 max-w-full' : 'flex flex-wrap items-center gap-5'}>
-      {value ? (
+      {value && (
         <img src={value} alt={t('Your profile photo')} className="w-24 h-24 shrink-0 rounded-full object-cover border border-gray-300" />
-      ) : (
-        <span aria-hidden="true" className="w-24 h-24 shrink-0 rounded-full bg-[#1a4fa0] text-white text-3xl font-bold grid place-items-center">
-          {initials(name || '?')}
-        </span>
       )}
       <div className={stacked ? 'w-full' : 'min-w-0 flex-1 basis-60'}>
         {!stacked && (
           <>
             <p id={`${id}-label`} className="field-label">{t('Profile photo')} <span className="font-normal text-gray-600">{t('(optional)')}</span></p>
             <p id={`${id}-help`} className="text-sm text-gray-600">
-              {value ? t('Employers see this photo when you apply.') : t('No photo yet; your initials are shown instead. Employers see the photo when you apply.')} {t('A JPG or PNG; on a phone you can take one with the camera.')}
+              {value ? t('Employers see this photo when you apply.') : t('No photo yet. Employers see the photo when you apply.')} {t('A JPG or PNG; on a phone you can take one with the camera.')}
             </p>
           </>
         )}
