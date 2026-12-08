@@ -64,6 +64,19 @@ async function findUser(input: string): Promise<{ entry: any } | null> {
   return findUserByEmail(input)
 }
 
+const isHash = (s: unknown) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
+
+/**
+ * Whether the typed password is right. A stored hash matches only the password it was
+ * made from: typing the hash itself must never work. Only an account saved before
+ * hashing (its stored value is not a hash) is compared as typed. An account with no
+ * password (made with Google) never matches.
+ */
+function passwordMatches(stored: unknown, typed: string, typedHash: string): boolean {
+  if (typeof stored !== 'string' || !stored) return false
+  return isHash(stored) ? stored === typedHash : stored === typed
+}
+
 // The one answer to every failed sign-in, so it never tells whether an account exists
 const BAD_SIGN_IN = () => t('Email, username or password is incorrect.')
 
@@ -137,8 +150,9 @@ export async function login(emailOrUsername: string, password: string, role: str
   const hashed = await hashPassword(password)
   const found = await findUser(emailOrUsername)
   const user = found ? await kvGet(`user:${found.entry.userId}`) : null
-  // Support both hashed and legacy plaintext passwords
-  if (!user || (user.password !== hashed && user.password !== password)) throw new Error(BAD_SIGN_IN())
+  if (!user || !passwordMatches(user.password, password, hashed)) throw new Error(BAD_SIGN_IN())
+  // A password still stored as typed (accounts from before hashing) is hashed now
+  if (user.password === password && !isHash(password)) await kvSet(`user:${user.id}`, { ...user, password: hashed }).catch(() => {})
   // The Blind Jobs admin signs in from either account type
   if (user.role === 'admin') return { id: user.id, role: 'admin' as const, email: user.username || user.email, name: 'Blind Jobs admin' }
   if (user.role !== role) {

@@ -6,7 +6,7 @@
 // person does not find someone else still signed in.
 //
 // The password is never kept, only the account's id, role, email and name.
-import { APPLICANT_SCREENS, EMPLOYER_SCREENS } from '@/constants'
+import { ADMIN_SCREENS, APPLICANT_SCREENS, EMPLOYER_SCREENS } from '@/constants'
 import { SIGNED_OUT_SCREENS } from '@/lib/routes'
 import type { Screen, User } from '@/types'
 
@@ -15,7 +15,7 @@ const KEY = 'bj-session'
 export interface Session { user: User | null; screen: Screen }
 
 const isUser = (u: any): u is User =>
-  !!u && typeof u.id === 'string' && (u.role === 'applicant' || u.role === 'employer') && typeof u.email === 'string' && typeof u.name === 'string'
+  !!u && typeof u.id === 'string' && ['applicant', 'employer', 'admin'].includes(u.role) && typeof u.email === 'string' && typeof u.name === 'string'
 
 /** The saved session, checked so a stale or edited entry can never open the wrong role's screens. */
 export function loadSession(): Session {
@@ -25,7 +25,7 @@ export function loadSession(): Session {
   const user = isUser(saved?.user) ? saved.user : null
   const screen = saved?.screen as Screen | undefined
   if (user) {
-    const allowed = user.role === 'employer' ? EMPLOYER_SCREENS : APPLICANT_SCREENS
+    const allowed = user.role === 'admin' ? ADMIN_SCREENS : user.role === 'employer' ? EMPLOYER_SCREENS : APPLICANT_SCREENS
     return { user, screen: screen && allowed.includes(screen) ? screen : allowed[0] }
   }
   return { user: null, screen: screen && SIGNED_OUT_SCREENS.includes(screen) ? screen : 'intro' }

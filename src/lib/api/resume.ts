@@ -84,7 +84,8 @@ export async function removeResumeFile(applicantId: string) {
 /** Saves the attached file to this device, under its own name. */
 export async function downloadResumeFile(applicantId: string) {
   const row = await kvGet(`resume_file:${applicantId}`)
-  if (!row?.dataUrl) throw new Error('The file is no longer attached.')
+  // Only a file stored as a data URL: never fetch an address someone wrote into the row
+  if (typeof row?.dataUrl !== 'string' || !row.dataUrl.startsWith('data:')) throw new Error('The file is no longer attached.')
   const blob = await (await fetch(row.dataUrl)).blob()
   const url = URL.createObjectURL(blob)
   const a = Object.assign(document.createElement('a'), { href: url, download: row.name || 'resume' })
