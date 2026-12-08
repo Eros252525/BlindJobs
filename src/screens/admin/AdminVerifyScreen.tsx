@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { openDataUrl } from '@/lib/image'
 import { toast } from '@/lib/toast'
 import { PWD_REGISTRY, STATUS_LABEL, type Verification, type VerifyStatus } from '@/lib/verification'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
@@ -19,9 +20,9 @@ const BADGE: Record<VerifyStatus, string> = {
 }
 
 /**
- * The Blind Jobs admin's page: every PWD ID sent for verification. The admin opens
- * the DOH PWD Registry, compares its record with what was sent, then approves, or
- * rejects with a reason the applicant is told.
+ * The Blind Jobs admin's page: every PWD ID photo sent for verification. The admin
+ * looks at the photo (the DOH PWD Registry is an optional extra check), then approves,
+ * or rejects with a reason the applicant is told. The photo is deleted on review.
  */
 export function AdminVerifyScreen({ user }: { user: User }) {
   const [items, setItems] = useState<Verification[]>([])
@@ -54,7 +55,7 @@ export function AdminVerifyScreen({ user }: { user: User }) {
         <div>
           <h1 className="text-2xl font-bold">PWD ID verification requests</h1>
           <p className="text-sm mt-0.5 max-w-3xl">
-            Check each one against the government's record before you approve it: look up the PWD ID number in the DOH PWD Registry and check that the name matches.
+            Look at each photo before you approve it: it is a PWD ID, the name on it matches, it has not expired, and it looks real. Looking the number up in the DOH PWD Registry is an optional extra check. The photo is deleted once you approve or reject.
           </p>
         </div>
         <button type="button" onClick={() => setTick(n => n + 1)} disabled={loading}
@@ -105,6 +106,7 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
     setBusy(true); setError('')
     try {
       const next = await api.reviewVerification(admin, req, decision, reason)
+      setPhoto(null); setPhotoState('gone')
       toast(decision === 'approved' ? `${req.name} is verified. They were told.` : `${req.name} was not approved. They were told why.`, 'success')
       setRejecting(false)
       onReviewed(next)
@@ -114,7 +116,20 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
   }
 
   const p = req.proof
-  const facts: [string, string][] = [['PWD ID number', p.pwdId], ['Issued by', p.issuedBy], ['Valid until', p.expires ? formatDate(p.expires) : 'No expiry date given']]
+  // Requests from before December 9, 2026 carry a typed number instead of a photo
+  const facts: [string, string][] = p.pwdId
+    ? [['PWD ID number', p.pwdId], ['Issued by', p.issuedBy || 'Not given'], ['Valid until', p.expires ? formatDate(p.expires) : 'No expiry date given']]
+    : []
+  const [photo, setPhoto] = useState<string | null>(null)
+  const [photoState, setPhotoState] = useState<'loading' | 'ready' | 'gone' | 'error'>(p.photo ? 'loading' : 'gone')
+  useEffect(() => {
+    if (!p.photo) return
+    let live = true
+    api.getPwdPhoto(req.userId)
+      .then(url => { if (live) { setPhoto(url); setPhotoState(url ? 'ready' : 'gone') } })
+      .catch(() => { if (live) setPhotoState('error') })
+    return () => { live = false }
+  }, [req.userId, req.submittedAt, p.photo])
 
   return (
     <li>
@@ -129,11 +144,30 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
           <span className={`inline-flex items-center min-h-8 px-3 rounded-full border text-sm font-semibold ${BADGE[item.status]}`}>{STATUS_LABEL[item.status]}</span>
         </div>
 
-        <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-          {facts.map(([k, val]) => (
-            <div key={k}><dt className="text-gray-700">{k}</dt><dd className="font-semibold text-gray-900 break-words">{val}</dd></div>
-          ))}
-        </dl>
+        {p.photo && (
+          <div className="mt-3">
+            {photoState === 'loading' && <p role="status" className="text-sm text-gray-900 flex items-center gap-2"><Spinner /> Loading the photo…</p>}
+            {photoState === 'error' && <p className="text-sm text-red-800">Couldn't load the photo. Reload the list to try again.</p>}
+            {photoState === 'gone' && <p className="text-sm text-gray-800">The photo was deleted when this request was reviewed.</p>}
+            {photoState === 'ready' && photo && (
+              <div className="flex flex-wrap items-end gap-3">
+                <img src={photo} alt={`PWD ID photo sent by ${req.name}`}
+                  className="max-h-80 max-w-full rounded-lg border border-gray-400 bg-white object-contain" />
+                <button type="button" onClick={() => openDataUrl(photo)} className={BTN_SECONDARY}>
+                  Open full size<span className="sr-only"> (opens in a new tab)</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {facts.length > 0 && (
+          <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+            {facts.map(([k, val]) => (
+              <div key={k}><dt className="text-gray-700">{k}</dt><dd className="font-semibold text-gray-900 break-words">{val}</dd></div>
+            ))}
+          </dl>
+        )}
 
         {item.review && (
           <p className="mt-3 text-sm text-gray-900">
@@ -164,7 +198,7 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
             <div>
               <label htmlFor={`${base}-reason`} className="field-label">Why (the person is told this)</label>
               <textarea id={`${base}-reason`} className="input min-h-24" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g., The PWD ID number is not in the DOH PWD Registry. Check the number on your ID."
+                placeholder="e.g., The photo is blurry. Take it again in good light, with the whole ID showing."
                 aria-invalid={!!error} aria-describedby={error ? `${base}-error` : undefined} />
             </div>
             <div className="flex flex-wrap gap-3">

@@ -15,10 +15,12 @@ const formatUpdated = (iso?: string) => (iso ? fullDateTime(iso) : '')
  * the facts someone looks up (contact, skills, tools) sit in the side panel.
  * In the page's reading order the wide column comes first.
  */
-export function ResumeView({ profile, skills, onEdit, onUpload, onDownloadFile, onRemoveFile, top, proof, allHires, onToggleHire }: {
+export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, onDownloadFile, onRemoveFile, top, proof, allHires, onToggleHire }: {
   profile: ApplicantProfile; skills: string[]; onEdit: () => void
   /** Opens the form at "Fill in from your resume file". */
   onUpload: () => void
+  /** Opens the PWD ID photo form; left out once the PWD ID is verified. */
+  onUploadPwdId?: () => void
   onDownloadFile: () => void; onRemoveFile: () => void
   /** Shown above the resume, e.g. "Confirm your Gmail address". */
   top?: ReactNode
@@ -69,6 +71,11 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onDownloadFile, 
             <button type="button" onClick={onUpload} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
               <span aria-hidden="true">📄</span> {t('Upload resume file')}
             </button>
+            {onUploadPwdId && (
+              <button type="button" onClick={onUploadPwdId} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
+                <span aria-hidden="true">🪪</span> {t('Upload PWD ID')}
+              </button>
+            )}
             <button type="button" onClick={print} className="min-h-11 px-5 rounded-md border border-[#1a4fa0] bg-white text-[#1a4fa0] font-semibold text-sm hover:bg-blue-50 flex items-center gap-2">
               <span aria-hidden="true">⬇️</span> {t('Download or print')}<span className="sr-only">{t('(opens in a new tab)')}</span>
             </button>

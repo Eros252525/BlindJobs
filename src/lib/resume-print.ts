@@ -23,7 +23,7 @@ export function resumeHtml(p: ApplicantProfile, proof: ResumeProof, tr: Tr, lang
   const section = (title: string, body: string) => `<section><h2>${esc(title)}</h2>${body}</section>`
   const contact = [p.email, formatMobile(p.mobile), p.location].filter(Boolean).map(esc).join(' · ')
   const verifiedItems = [
-    proof.pwdVerified ? tr('PWD ID verified by Blind Jobs (checked in the DOH PWD Registry)') : '',
+    proof.pwdVerified ? tr('PWD ID verified by Blind Jobs') : '',
     ...tested.map(r => tr('{skill}: {result} (tested on Blind Jobs, {date})', { skill: tr(r.skill), result: tr('{wpm} words a minute, {pct}% accurate', resultVars(r)), date: formatDate(r.at) })),
     ...proof.hires.map(h => tr('Hired as {job} at {company} through Blind Jobs ({date})', { job: h.jobTitle, company: h.company, date: formatDate(h.hiredAt) })),
   ].filter(Boolean)

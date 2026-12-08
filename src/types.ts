@@ -53,7 +53,7 @@ export interface ApplicantProfile {
 
 export interface Applicant {
   applicantId: string; jobId: string; jobTitle: string; stage: string; appliedAt: string; profile: ApplicantProfile | null; job?: Job | null
-  /** The admin has checked this applicant's PWD ID number (see lib/verification.ts). */
+  /** The admin has checked this applicant's PWD ID photo (see lib/verification.ts). */
   pwdVerified?: boolean
   /** Each stage the application entered, oldest first. Missing on applications saved before it was kept. */
   history?: StageEvent[]

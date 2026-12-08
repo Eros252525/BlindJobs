@@ -382,25 +382,29 @@ November 2026; older applications show only their date applied and current stage
 
 Rules in `src/lib/verification.ts`; data in `src/lib/api/verification.ts`.
 
-- **Applicants** may send their PWD ID number, the city or municipality that issued it and
-  its expiry date (Profile page; Home reminds them). It is optional, and applying never waits
-  for it. Once approved, employers see "PWD ID verified" on the application. The number is
-  never shown to employers, and no photo of the ID is asked for or stored.
+- **Applicants** may upload a photo of their PWD ID ("Upload PWD ID" beside the resume
+  buttons on the Profile page; Home reminds them). Nobody needs to contact the government.
+  It is optional, and applying never waits for it. The photo is shrunk in the browser to a
+  JPEG of at most about 1.4 MB (`src/lib/image.ts`). Once approved, employers see
+  "PWD ID verified" on the application, never the photo. Requests from before December 9,
+  2026 carry a typed PWD ID number instead; the admin still sees those as they were.
 - **Employers are not verified.** Business verification (DTI/SEC registration and TIN) was
   removed on December 8, 2026: employers post as soon as they register. Requests employers
   sent before then are still stored, but the admin list skips them.
 - **The admin** signs in on the normal sign-in page (either account type) and lands on
-  `/admin`, which lists the requests: Waiting, Verified, Not approved. Each has a link to
-  the DOH PWD Registry (it refuses automated visits, so it is opened by hand). Approving or
-  rejecting (with a reason) notifies the applicant. A verified status can be withdrawn the
-  same way.
+  `/admin`, which lists the requests: Waiting, Verified, Not approved. Each shows the photo
+  (with "Open full size") and an optional link to the DOH PWD Registry. Approving or
+  rejecting (with a reason) notifies the applicant and deletes the photo. A verified status
+  can be withdrawn the same way.
   Admin accounts are `user:<id>` rows with `role: 'admin'`, made by hand, never by registering.
 
-Each person's request (`verify_request:<id>`) and the admin's decision (`verify_review:<id>`)
-are separate rows. A decision counts only for the request it was made on, so sending new
-details after a rejection makes the request wait again. The server lets only the applicant
-write their request and only the admin write a decision; employers see only whether a PWD
-ID is verified, never the number (`gateway.ts`).
+The photo (`verify_photo:<id>`), the request (`verify_request:<id>`) and the admin's
+decision (`verify_review:<id>`) are separate rows. A decision counts only for the request it
+was made on, so sending a new photo after a rejection makes the request wait again. The
+server (`gateway.ts`) lets only the applicant write their photo and request, refuses a
+request with no photo row, lets only the applicant and the admin read the photo, lets only
+the admin write a decision, and deletes the photo when the decision is saved. Employers see
+only whether a PWD ID is verified.
 
 ## Forgot password
 

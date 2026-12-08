@@ -128,7 +128,8 @@ export async function kvListKeyed(prefix: string): Promise<Map<string, any>> {
 //   ats_templates:<employerId>              the employer's saved messages
 //
 // PWD ID verification (verification.ts; rules in lib/verification.ts):
-//   verify_request:<userId>                 the PWD ID details the applicant sent
+//   verify_photo:<userId>                   the PWD ID photo (data URL); only the applicant and admin read it; deleted on review
+//   verify_request:<userId>                 the applicant's request: when sent, and the photo's name and size
 //   verify_review:<userId>                  the admin's decision on them
 //
 // resume_file:<applicantId>                 the applicant's own resume file, as a data URL

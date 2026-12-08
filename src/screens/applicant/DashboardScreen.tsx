@@ -131,12 +131,12 @@ export function DashboardScreen({ user, onNavigate, onOpenJob, onOpenProfileFiel
           <h2 id="dash-pwd" className="font-bold text-gray-900">{pwd.status === 'rejected' ? t('Your PWD ID could not be verified') : t('Verify your PWD ID')}</h2>
           <p className="mt-1 text-sm text-gray-900">
             {pwd.status === 'rejected'
-              ? t('Reason: {reason} You can correct it and send it again.', { reason: pwd.review?.reason || '' })
-              : t('Optional. Employers see "PWD ID verified" on your application once Blind Jobs has checked your PWD ID number.')}
+              ? t('Reason: {reason} You can send a new photo on your profile.', { reason: pwd.review?.reason || '' })
+              : t('Optional. Upload a photo of your PWD ID on your profile. Employers see "PWD ID verified" on your application once Blind Jobs has checked it.')}
           </p>
           <button type="button" onClick={() => onNavigate('profile')}
             className="mt-3 min-h-11 px-4 rounded-md border border-[#1a4fa0] bg-white text-sm font-semibold text-[#1a4fa0] hover:bg-blue-50">
-            {pwd.status === 'rejected' ? t('Correct my PWD ID') : t('Verify my PWD ID')}
+            {pwd.status === 'rejected' ? t('Send a new photo') : t('Upload PWD ID')}
           </button>
         </section>
       )}

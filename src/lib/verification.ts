@@ -1,23 +1,35 @@
 // Verification: proof that an applicant is a person with a visual disability. It is
-// optional. The applicant sends their PWD ID number, the city or municipality that
-// issued it, and its expiry date; the Blind Jobs admin looks the number up in the DOH
-// Philippine Registry for Persons with Disabilities and approves or rejects it
-// (screens/admin/AdminVerifyScreen.tsx). No photo of the ID is stored. Applying does
-// not wait for it: employers see "PWD ID verified" on an applicant who has it.
+// optional. The applicant uploads a photo of their PWD ID; the Blind Jobs admin looks
+// at it and approves or rejects it (screens/admin/AdminVerifyScreen.tsx). Nobody needs
+// to contact the government. The photo is seen only by the admin and is deleted as
+// soon as it has been approved or rejected (gateway.ts). Applying does not wait for it:
+// employers see "PWD ID verified" on an applicant who has it, never the photo.
+//
+// Requests sent before December 9, 2026 carry a typed PWD ID number instead of a photo;
+// they are still shown to the admin as they were.
 //
 // Employers are not verified (business verification was removed on December 8, 2026).
 // Requests employers sent before then are still stored, but no screen reads them.
 //
-// Stored as two rows per applicant, each written by one side only:
-//   verify_request:<userId>   what the person sent (they write it)
+// Stored per applicant, each row written by one side only:
+//   verify_photo:<userId>     the photo, as a data URL (the applicant writes it; deleted once reviewed)
+//   verify_request:<userId>   the request: when it was sent, and the photo's name and size
 //   verify_review:<userId>    the admin's decision on it (the admin writes it)
 // A review counts only for the request it was made on (same `submittedAt`), so sending
-// new details after a rejection makes it "waiting" again by itself.
+// a new photo after a rejection makes it "waiting" again by itself.
 import type { Role } from '@/types'
 
 export type VerifyStatus = 'none' | 'pending' | 'approved' | 'rejected'
 
-export interface ApplicantProof { kind: 'applicant'; pwdId: string; issuedBy: string; expires: string }
+export interface IdPhotoInfo { name: string; type: string; size: number }
+
+export interface ApplicantProof {
+  kind: 'applicant'
+  /** The photo sent (the image itself is in verify_photo:<userId> until it is reviewed). */
+  photo?: IdPhotoInfo
+  /** Requests from before December 9, 2026: the typed PWD ID number and its details. */
+  pwdId?: string; issuedBy?: string; expires?: string
+}
 
 export interface VerifyRequest { userId: string; role: Role; name: string; proof: ApplicantProof; submittedAt: string }
 export interface VerifyReview { userId: string; submittedAt: string; decision: 'approved' | 'rejected'; reason: string; reviewedAt: string }
@@ -30,31 +42,10 @@ export function verificationOf(request: VerifyRequest | null, review: VerifyRevi
   return { status: current ? current.decision : 'pending', request, review: current }
 }
 
-// ── where the admin checks ────────────────────────────────────────────────────
-// The DOH site refuses automated visits, so the admin opens it by hand.
+// ── an optional second check ──────────────────────────────────────────────────
+// The number on the photo can also be looked up here. The DOH site refuses automated
+// visits, so the admin opens it by hand.
 export const PWD_REGISTRY = { name: 'the DOH PWD Registry', url: 'https://pwd.doh.gov.ph/tbl_pwd_id_verificationlist.php' } as const
-
-// ── checks on what is typed (English; the applicant form passes them through t()) ──
-
-const digits = (s: string) => (s || '').replace(/\D/g, '')
-
-/** A PWD ID number as printed: digits, with dashes or spaces between groups. */
-export function pwdIdProblem(input: string): string | null {
-  const v = (input || '').trim()
-  if (/[^\d\s-]/.test(v)) return 'A PWD ID number has only numbers and dashes. Type it as printed on your PWD ID.'
-  const n = digits(v).length
-  if (n < 8 || n > 25) return 'That PWD ID number looks too short or too long. Type every number printed on your PWD ID.'
-  return null
-}
-
-/** The PWD ID number as stored: groups kept, single dashes between them. */
-export const cleanPwdId = (input: string) => (input || '').trim().split(/[\s-]+/).filter(Boolean).join('-')
-
-/** An expiry date (yyyy-mm-dd) that has already passed; an empty date is fine (some IDs have none). */
-export function expiredProblem(date: string): string | null {
-  if (!date) return null
-  return date < new Date().toISOString().slice(0, 10) ? 'This PWD ID has expired. Renew it at your city or municipality first, then send the new one.' : null
-}
 
 export const STATUS_LABEL: Record<VerifyStatus, string> = {
   none: 'Not verified',

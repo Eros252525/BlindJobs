@@ -28,8 +28,8 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '2.8',
-  effective: 'December 8, 2026',
+  version: '2.9',
+  effective: 'December 9, 2026',
   summary: 'This notice explains what personal data Blind Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173).',
   sections: [
     {
@@ -50,7 +50,7 @@ const PRIVACY: LegalDoc = {
         'Everyone: your password, the messages you send, the jobs you apply to, and the stage of each application, with the date it reached each stage.',
         'Interviews: when an employer sets an interview, its time, kind (phone, video or on-site), place or link and details, and your answer to it (confirmed, or a request for another time with your note).',
         'Employers\' notes: an employer may give each application a rating from 1 to 5 and write private notes about it.',
-        'Applicants\' PWD ID verification, if you send it: your PWD ID number, the city or municipality that issued it, and its expiry date. We also keep whether it was approved, when, and the reason if it was not. We never ask for or keep a photo of your ID.',
+        'Applicants\' PWD ID verification, if you send it: a photo of your PWD ID. The photo is deleted as soon as it has been approved or rejected. We keep only whether it was approved, when, and the reason if it was not. (Requests sent before December 9, 2026 had the PWD ID number, the city or municipality that issued it, and its expiry date instead of a photo; those are kept as they were sent.)',
         'Your resume file, if you attach one, and the results of skills checks you take on Blind Jobs (for typing: words a minute and accuracy). When you choose a resume file to fill in your profile, it is read on your own device; only the items you tick are added, and the file itself is kept only if you choose to attach it.',
         'Everyone who registers with a Gmail address: a 6-digit code is emailed to it to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
       ],
@@ -101,7 +101,7 @@ const PRIVACY: LegalDoc = {
       items: [
         'An employer sees your full profile, including your disability type, contact details (your mobile number, and the Gmail you sign in with), the accommodations you would ask for, and your job-fit score for that job, only after you apply to one of that employer\'s jobs.',
         'An employer\'s rating and notes on your application are seen only by that employer, not by other employers. Their hiring reports leave out your type of visual disability. You can ask us for a copy of what is written about you (see "Your rights").',
-        'Your PWD ID details are seen only by the Blind Jobs staff who check them against the government\'s record (the DOH Philippine Registry for Persons with Disabilities). Employers see only whether your PWD ID is verified, not the number.',
+        'The photo of your PWD ID is seen only by the Blind Jobs admin who checks it. Employers never see it: they see only whether your PWD ID is verified.',
         'The employers you apply to also see your attached resume file, your passed skills checks, and the jobs you were hired for through Blind Jobs. You can hide any of those jobs from your resume, and remove your file, on the My Profile page.',
         'Other applicants cannot see your profile.',
         'Job posts and company names are shown to all applicants.',
@@ -146,8 +146,8 @@ const PRIVACY: LegalDoc = {
 const TERMS: LegalDoc = {
   id: 'terms',
   title: 'Terms and Conditions',
-  version: '1.3',
-  effective: 'December 8, 2026',
+  version: '1.4',
+  effective: 'December 9, 2026',
   summary: 'These are the rules for using Blind Jobs, for applicants and for employers.',
   sections: [
     {
@@ -168,7 +168,7 @@ const TERMS: LegalDoc = {
       heading: 'For applicants',
       body: [
         'Keep your resume truthful.',
-        'If you send a PWD ID number for verification, it must be your own valid PWD ID.',
+        'If you send a photo of a PWD ID for verification, it must be a real photo of your own valid PWD ID.',
         'When you apply to a job, your profile is shared with that employer so they can consider you.',
       ],
     },

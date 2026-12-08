@@ -12,7 +12,8 @@
 //                    applied to any of their jobs: profile, resume file, hires, PWD ID status
 //   the applicant b  their application, interview and reply on job a
 //   members          of conversation a: it and its messages
-//   the admin        PWD ID requests in full, and the decisions on them
+//   the admin        PWD ID requests in full, their photos, and the decisions on them
+//                    (a photo is deleted when the admin decides)
 //   nobody           accounts (user:*), codes, sessions, marks the email function keeps
 import { Refusal, drop, get, likePrefix, listRows, put } from './store.ts'
 import { db, TABLE } from './store.ts'
@@ -21,6 +22,7 @@ import type { Session } from './accounts.ts'
 const MAX_OPS = 60
 const MAX_VALUE = 200_000
 const MAX_FILE = 3_000_000 // a 2 MB file as a data URL
+const MAX_PHOTO = 1_500_000 // a PWD ID photo, shrunk in the browser first (src/lib/image.ts)
 
 interface Ctx { s: Session | null; memo: Map<string, Promise<any>> }
 const memo = (ctx: Ctx, key: string, load: () => Promise<any>) => {
@@ -112,6 +114,8 @@ async function readable(ctx: Ctx, key: string, value: any): Promise<any> {
       return self || isAdmin(ctx) ? value : { userId: value.userId, role: value.role, submittedAt: value.submittedAt }
     case 'verify_review':
       return self || isAdmin(ctx) ? value : { userId: value.userId, submittedAt: value.submittedAt, decision: value.decision }
+    // The photo of a PWD ID: the applicant and the admin only, never an employer
+    case 'verify_photo': return self || isAdmin(ctx) ? value : null
   }
   return null
 }
@@ -192,10 +196,20 @@ async function writable(ctx: Ctx, key: string, value: any): Promise<any> {
     case 'notification':
       // Anyone signed in may tell someone something; nobody may change or remove a notice
       if (deleting || (await existing())) refuse(); return { ...value, createdAt: new Date().toISOString() }
+    case 'verify_photo':
+      if (deleting) { if (!self && !isAdmin(ctx)) refuse(); return value }
+      if (!self || !isRole(ctx, 'applicant') || !/^data:image\/(jpeg|png|webp);base64,/.test(String(value?.dataUrl || ''))) refuse()
+      return value
     case 'verify_request':
-      if (!self || !isRole(ctx, 'applicant') || deleting || value?.proof?.kind !== 'applicant') refuse()
+      // A request is sent with its photo, saved just before it
+      if (!self || !isRole(ctx, 'applicant') || deleting || value?.proof?.kind !== 'applicant' || !value.proof.photo) refuse()
+      if (!(await get(`verify_photo:${a}`))) refuse()
       return { ...value, userId: a, role: 'applicant' }
-    case 'verify_review': if (!isAdmin(ctx) || deleting) refuse(); return value
+    case 'verify_review':
+      if (!isAdmin(ctx) || deleting) refuse()
+      // Once the admin has decided, the photo of the ID is not kept
+      await drop(`verify_photo:${a}`)
+      return value
   }
   return refuse()
 }
@@ -232,7 +246,8 @@ async function runOp(ctx: Ctx, o: Op): Promise<unknown> {
   if (o.op === 'delete' && key.startsWith('email_verified:')) return null
   if (o.op === 'set') {
     const size = JSON.stringify(o.value ?? null).length
-    if (size > (key.startsWith('resume_file:') ? MAX_FILE : MAX_VALUE)) throw new Refusal('That is too large to save.', 413)
+    const limit = key.startsWith('resume_file:') ? MAX_FILE : key.startsWith('verify_photo:') ? MAX_PHOTO : MAX_VALUE
+    if (size > limit) throw new Refusal('That is too large to save.', 413)
     if (o.value === undefined || o.value === null) throw new Refusal('Nothing to save.')
   }
   const value = await writable(ctx, key, o.op === 'delete' ? undefined : o.value)

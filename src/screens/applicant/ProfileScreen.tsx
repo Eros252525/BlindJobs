@@ -83,6 +83,8 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
   // What Blind Jobs vouches for on the resume: PWD ID verified, and jobs hired for here
   const [pwdVerified, setPwdVerified] = useState(false)
   const [hires, setHires] = useState<Hire[]>([])
+  // Each press of "Upload PWD ID" beside the resume buttons opens the photo form below
+  const [pwdOpenAsk, setPwdOpenAsk] = useState(0)
   useEffect(() => {
     api.getVerification(user.id).then(v => setPwdVerified(v.status === 'approved')).catch(() => {})
     api.getHires(user.id).then(setHires).catch(() => {})
@@ -207,10 +209,12 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
     const downloadFile = () => api.downloadResumeFile(user.id).catch((e: any) => toast(e.message, 'error'))
     return <ResumeView profile={profile} skills={skills.filter(Boolean)} onEdit={() => switchTo('edit')}
       onUpload={() => { pendingFocus.current = 'ri-file'; setMode('edit') }} onDownloadFile={downloadFile} onRemoveFile={removeFile}
+      onUploadPwdId={pwdVerified ? undefined : () => setPwdOpenAsk(n => n + 1)}
       proof={{ pwdVerified, hires: hires.filter(h => !hidden.has(h.jobId)) }} allHires={hires} onToggleHire={toggleHire}
       top={<>
         {confirmEmail && <EmailConfirm key={profile.email} userId={user.id} email={profile.email!} sendNow={sendCodeNow} onConfirmed={confirmed} />}
-        <PwdIdVerification user={user} name={[profile.firstName, profile.lastName].filter(Boolean).join(' ') || user.name} />
+        <PwdIdVerification user={user} name={[profile.firstName, profile.lastName].filter(Boolean).join(' ') || user.name}
+          openAsk={pwdOpenAsk} onStatus={s => setPwdVerified(s === 'approved')} />
         <TypingCheck userId={user.id} tested={profile.testedSkills} onSaved={checked} />
       </>} />
   }
