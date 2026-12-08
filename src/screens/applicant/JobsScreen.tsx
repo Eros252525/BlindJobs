@@ -277,12 +277,6 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
                 <div>
                   <h2 className="font-bold text-gray-900 text-lg">{selected.jobTitle}</h2>
                   <p className="text-sm text-gray-600">{selected.companyName} • {selected.location || t('Remote / Work from Home')}</p>
-                  {/* Checked by Blind Jobs with DTI or SEC (lib/verification.ts) */}
-                  <p className={`text-sm font-semibold ${selected.employerVerified ? 'text-green-800' : 'text-gray-700'}`}>
-                    {selected.employerVerified
-                      ? <><span aria-hidden="true">✓ </span>{t('Verified employer: Blind Jobs checked this business with DTI or SEC.')}</>
-                      : t('This employer is not verified yet, so it cannot take applications.')}
-                  </p>
                   {selected.createdAt && (
                     <p className="text-sm text-gray-700">
                       <time dateTime={selected.createdAt}>{t('Posted {when}', { when: timeAgo(selected.createdAt, now) })}</time>

@@ -37,7 +37,7 @@ blindss/
 │   │   │   └── profile/        The read-only resume, the Gmail confirmation box, the PWD ID
 │   │   │                       verification box, the typing check, and "Fill in from your resume
 │   │   │                       file" (the edit form is ProfileScreen.tsx)
-│   │   ├── employer/           Dashboard (with business verification), Post a Job, Applicants board, Reports
+│   │   ├── employer/           Dashboard, Post a Job, Applicants board, Reports
 │   │   │   └── applicants/     The applicant dialog's parts (job fit, accommodations, interview,
 │   │   │                       rating and notes, history), saved messages, updating several at once
 │   │   ├── admin/              The admin's Verification requests page
@@ -338,7 +338,7 @@ November 2026; older applications show only their date applied and current stage
 - **Printing.** "Download or print" opens a plain page (`resume-print.ts`) with real headings,
   to print or save as PDF; employers have the same from the applicant window.
 
-## Verification (applicants, employers, admin)
+## PWD ID verification (applicants, admin)
 
 Rules in `src/lib/verification.ts`; data in `src/lib/api/verification.ts`.
 
@@ -346,16 +346,14 @@ Rules in `src/lib/verification.ts`; data in `src/lib/api/verification.ts`.
   its expiry date (Profile page; Home reminds them). It is optional, and applying never waits
   for it. Once approved, employers see "PWD ID verified" on the application. The number is
   never shown to employers, and no photo of the ID is asked for or stored.
-- **Employers** send their registration (DTI, SEC or another office), its number, TIN and
-  business address (top of their dashboard). Until it is approved they cannot post
-  (`postJob` refuses), and their jobs count as closed for applicants (`getJobs` marks them
-  `employerVerified: false`, which `jobIsOpen` reads). Applicants who already applied still
-  see the job and their application. Applying to an unverified employer is refused.
+- **Employers are not verified.** Business verification (DTI/SEC registration and TIN) was
+  removed on December 8, 2026: employers post as soon as they register. Requests employers
+  sent before then are still stored, but the admin list skips them.
 - **The admin** signs in on the normal sign-in page (either account type) and lands on
   `/admin`, which lists the requests: Waiting, Verified, Not approved. Each has a link to
-  the record to check: DOH PWD Registry, DTI Business Name Search or Check with SEC (DOH
-  and SEC refuse automated visits, so they are opened by hand). Approving or rejecting
-  (with a reason) notifies the person. A verified status can be withdrawn the same way.
+  the DOH PWD Registry (it refuses automated visits, so it is opened by hand). Approving or
+  rejecting (with a reason) notifies the applicant. A verified status can be withdrawn the
+  same way.
   Admin accounts are `user:<id>` rows with `role: 'admin'`, made by hand, never by registering.
 
 Each person's request (`verify_request:<id>`) and the admin's decision (`verify_review:<id>`)

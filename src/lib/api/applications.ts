@@ -7,7 +7,7 @@ import { normalizeProfile } from './profile'
 import { isOpen } from './jobs'
 import { createConversation, getConversations, sendMessage } from './messages'
 import { notifyNewApplication, notifyStageChange } from './notifications'
-import { getVerification, verifiedIds } from './verification'
+import { verifiedIds } from './verification'
 
 // ── Applications ──────────────────────────────────────────────────────────────
 
@@ -29,7 +29,6 @@ export async function applyToJob(jobId: string, applicantId: string) {
   const job = await kvGet(`job:${jobId}`)
   if (!job || job.deleted) throw new Error('Job not found')
   if (!isOpen(job)) throw new Error('This job is no longer accepting applications')
-  if ((await getVerification(job.employerId)).status !== 'approved') throw new Error('This employer is not verified yet, so it cannot take applications.')
   if (await getApplication(jobId, applicantId)) throw new Error('Already applied')
   // The employer is sent the profile, so its required fields must be filled in.
   // Checked here as well as on the Jobs screen, so no way of applying gets round it.

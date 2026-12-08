@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { toast } from '@/lib/toast'
-import { CHECK_SITES, STATUS_LABEL, type Verification, type VerifyStatus } from '@/lib/verification'
+import { PWD_REGISTRY, STATUS_LABEL, type Verification, type VerifyStatus } from '@/lib/verification'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { BTN_SECONDARY } from '@/components/ui/PageCard'
 import { Spinner } from '@/components/ui/Spinner'
@@ -19,9 +19,9 @@ const BADGE: Record<VerifyStatus, string> = {
 }
 
 /**
- * The Blind Jobs admin's page: every PWD ID and business sent for verification. The
- * admin opens the government record (DOH PWD Registry, DTI or SEC), compares it with
- * what was sent, then approves, or rejects with a reason the person is told.
+ * The Blind Jobs admin's page: every PWD ID sent for verification. The admin opens
+ * the DOH PWD Registry, compares its record with what was sent, then approves, or
+ * rejects with a reason the applicant is told.
  */
 export function AdminVerifyScreen({ user }: { user: User }) {
   const [items, setItems] = useState<Verification[]>([])
@@ -52,9 +52,9 @@ export function AdminVerifyScreen({ user }: { user: User }) {
     <div className="flex-1 p-4 sm:p-6 pb-24 sm:pb-24">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-5 text-white">
         <div>
-          <h1 className="text-2xl font-bold">Verification requests</h1>
+          <h1 className="text-2xl font-bold">PWD ID verification requests</h1>
           <p className="text-sm mt-0.5 max-w-3xl">
-            Check each one against the government's record before you approve it. Applicants: look up the PWD ID number in the DOH PWD Registry and check that the name matches. Employers: look up the registration number with DTI or SEC.
+            Check each one against the government's record before you approve it: look up the PWD ID number in the DOH PWD Registry and check that the name matches.
           </p>
         </div>
         <button type="button" onClick={() => setTick(n => n + 1)} disabled={loading}
@@ -114,10 +114,7 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
   }
 
   const p = req.proof
-  const sites = p.kind === 'applicant' ? [CHECK_SITES.pwd] : p.regType === 'Other' ? [] : [CHECK_SITES[p.regType]]
-  const facts: [string, string][] = p.kind === 'applicant'
-    ? [['PWD ID number', p.pwdId], ['Issued by', p.issuedBy], ['Valid until', p.expires ? formatDate(p.expires) : 'No expiry date given']]
-    : [['Registered with', p.regType === 'Other' ? p.regOffice : p.regType], ['Registration number', p.regNumber], ['TIN', p.tin], ['Business address', p.address]]
+  const facts: [string, string][] = [['PWD ID number', p.pwdId], ['Issued by', p.issuedBy], ['Valid until', p.expires ? formatDate(p.expires) : 'No expiry date given']]
 
   return (
     <li>
@@ -125,7 +122,7 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 id={`${base}-h`} ref={headingRef} tabIndex={-1} className="text-lg font-bold text-gray-900 focus:outline-none">
-              {req.name} <span className="text-sm font-semibold text-gray-700">({req.role === 'employer' ? 'Employer' : 'Applicant'})</span>
+              {req.name}
             </h2>
             <p className="text-sm text-gray-700">Sent {formatDate(req.submittedAt)}</p>
           </div>
@@ -145,12 +142,9 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          {sites.map(s => (
-            <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className={`${BTN_SECONDARY} inline-flex items-center gap-1`}>
-              Open {s.name}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span>
-            </a>
-          ))}
-          {p.kind === 'employer' && p.regType === 'Other' && <span className="text-sm text-gray-800">Check with {p.regOffice || 'the office named'}.</span>}
+          <a href={PWD_REGISTRY.url} target="_blank" rel="noopener noreferrer" className={`${BTN_SECONDARY} inline-flex items-center gap-1`}>
+            Open {PWD_REGISTRY.name}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span>
+          </a>
           {item.status !== 'approved' && !rejecting && (
             <button type="button" onClick={() => decide('approved')} disabled={busy} aria-busy={busy}
               className="btn-primary min-h-11 px-5 flex items-center gap-2 disabled:opacity-70">
@@ -170,7 +164,7 @@ function RequestCard({ item, admin, onReviewed }: { item: Verification; admin: U
             <div>
               <label htmlFor={`${base}-reason`} className="field-label">Why (the person is told this)</label>
               <textarea id={`${base}-reason`} className="input min-h-24" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)}
-                placeholder={p.kind === 'applicant' ? 'e.g., The PWD ID number is not in the DOH PWD Registry. Check the number on your ID.' : 'e.g., No DTI business name matches this number.'}
+                placeholder="e.g., The PWD ID number is not in the DOH PWD Registry. Check the number on your ID."
                 aria-invalid={!!error} aria-describedby={error ? `${base}-error` : undefined} />
             </div>
             <div className="flex flex-wrap gap-3">

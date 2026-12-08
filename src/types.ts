@@ -18,8 +18,6 @@ export interface User { id: string; role: AccountRole; email: string; name: stri
 export interface GoogleSignUp { email: string; firstName: string; lastName: string; role: Role }
 
 export interface Job { id: string; employerId: string; companyName: string; jobTitle: string; skills: string; location: string; salary: string; jobType: string; experienceLevel: string; description: string; createdAt: string; status?: string; vacancies?: string; disabilityCategories?: string[]; listed?: boolean; deleted?: boolean
-  // Set by getJobs for applicants: false while the employer is not verified, which closes the job
-  employerVerified?: boolean
   // The kind of work, a WorkCategoryId
   workCategory?: string }
 

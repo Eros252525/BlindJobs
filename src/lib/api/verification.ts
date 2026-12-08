@@ -1,5 +1,5 @@
-// Verification requests and the admin's decisions on them (rules in lib/verification.ts).
-import { verificationOf, type Proof, type Verification, type VerifyRequest, type VerifyReview } from '@/lib/verification'
+// PWD ID verification requests and the admin's decisions on them (rules in lib/verification.ts).
+import { verificationOf, type ApplicantProof, type Verification, type VerifyRequest, type VerifyReview } from '@/lib/verification'
 import type { Role, User } from '@/types'
 import { kvGet, kvListKeyed, kvSet } from './client'
 import { pushNotification } from './notifications'
@@ -11,24 +11,25 @@ export async function getVerification(userId: string): Promise<Verification> {
 }
 
 /**
- * Sends (or sends again, after a rejection) the person's details for the admin to
+ * Sends (or sends again, after a rejection) an applicant's PWD ID for the admin to
  * check. An approved verification is not replaced: changing approved details is done
- * by writing to Blind Jobs, so a verified employer's jobs never vanish by accident.
+ * by writing to Blind Jobs.
  */
-export async function submitVerification(user: User, name: string, proof: Proof): Promise<Verification> {
-  if (user.role === 'admin') throw new Error('Admins are not verified.')
-  if (proof.kind !== user.role) throw new Error('These details are for another kind of account.')
+export async function submitVerification(user: User, name: string, proof: ApplicantProof): Promise<Verification> {
+  if (user.role !== 'applicant') throw new Error('Only applicants send a PWD ID for verification.')
   const now = await getVerification(user.id)
   if (now.status === 'approved') throw new Error('You are already verified.')
-  const request: VerifyRequest = { userId: user.id, role: user.role as Role, name: name.trim() || user.name, proof, submittedAt: new Date().toISOString() }
+  const request: VerifyRequest = { userId: user.id, role: user.role, name: name.trim() || user.name, proof, submittedAt: new Date().toISOString() }
   await kvSet(`verify_request:${user.id}`, request)
   return verificationOf(request, null)
 }
 
-/** Every request, newest first, with where each stands. For the admin. */
+/** Every applicant's request, newest first, with where each stands. For the admin. */
 export async function getVerificationQueue(): Promise<Verification[]> {
   const [requests, reviews] = await Promise.all([kvListKeyed('verify_request:'), kvListKeyed('verify_review:')])
   return [...requests.entries()]
+    // Employers' requests from before business verification was removed are skipped
+    .filter(([, req]) => req?.role === 'applicant' && req.proof?.kind === 'applicant')
     .map(([id, req]) => verificationOf(req, reviews.get(id) ?? null))
     .sort((a, b) => (b.request!.submittedAt).localeCompare(a.request!.submittedAt))
 }
@@ -42,12 +43,9 @@ export async function reviewVerification(admin: User, request: VerifyRequest, de
   if (!current || current.submittedAt !== request.submittedAt) throw new Error('This person has sent new details since. Reload the list.')
   const review: VerifyReview = { userId: request.userId, submittedAt: request.submittedAt, decision, reason: reason.trim(), reviewedAt: new Date().toISOString() }
   await kvSet(`verify_review:${request.userId}`, review)
-  const what = request.role === 'employer' ? 'business' : 'PWD ID'
   const text = decision === 'approved'
-    ? (request.role === 'employer'
-      ? 'Your business is verified. You can post jobs, and applicants can see them.'
-      : 'Your PWD ID is verified. Employers now see "PWD ID verified" when you apply.')
-    : `Your ${what} could not be verified: ${review.reason} You can correct it and send it again.`
+    ? 'Your PWD ID is verified. Employers now see "PWD ID verified" when you apply.'
+    : `Your PWD ID could not be verified: ${review.reason} You can correct it and send it again.`
   await pushNotification(request.userId, { type: 'verification', jobId: '', text }).catch(e => console.error('Verification notice not sent:', e))
   return verificationOf(current, review)
 }

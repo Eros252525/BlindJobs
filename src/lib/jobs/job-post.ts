@@ -38,16 +38,13 @@ export function jobPostProblem(f: JobPostFields): string | null {
 }
 
 /**
- * Whether applicants can see a job and apply: it is Active, nothing on the post
- * needs fixing, and its employer is verified (`employerVerified`, set by getJobs; it is
- * missing on an employer's own list, where only the first two count). A post saved
- * before these checks existed, with a missing description or a location that
- * contradicts its work mode, stays hidden until the employer edits it.
+ * Whether applicants can see a job and apply: it is Active and nothing on the post
+ * needs fixing. A post saved before these checks existed, with a missing description
+ * or a location that contradicts its work mode, stays hidden until the employer edits it.
  */
-export const jobIsOpen = (job: JobPostFields & { status?: string; employerVerified?: boolean }) =>
-  (job.status || 'Active') === 'Active' && !jobPostProblem(job) && job.employerVerified !== false
+export const jobIsOpen = (job: JobPostFields & { status?: string }) =>
+  (job.status || 'Active') === 'Active' && !jobPostProblem(job)
 
-/** Why an applicant cannot apply for a job, in one or two words: "Paused", "Closed", "Being updated" or "Employer not verified". */
-export const jobClosedLabel = (job: JobPostFields & { status?: string; employerVerified?: boolean }) =>
-  job.employerVerified === false ? 'Employer not verified'
-    : (job.status || 'Active') === 'Active' ? 'Being updated' : job.status!
+/** Why an applicant cannot apply for a job, in one or two words: "Paused", "Closed" or "Being updated". */
+export const jobClosedLabel = (job: JobPostFields & { status?: string }) =>
+  (job.status || 'Active') === 'Active' ? 'Being updated' : job.status!

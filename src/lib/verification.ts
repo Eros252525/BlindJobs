@@ -1,17 +1,14 @@
-// Verification: proof that an applicant is a person with a visual disability, and that
-// an employer is a real, registered business. Each person sends their details once;
-// the Blind Jobs admin checks them by hand against the government's own records and
-// approves or rejects them (screens/admin/AdminVerifyScreen.tsx).
+// Verification: proof that an applicant is a person with a visual disability. It is
+// optional. The applicant sends their PWD ID number, the city or municipality that
+// issued it, and its expiry date; the Blind Jobs admin looks the number up in the DOH
+// Philippine Registry for Persons with Disabilities and approves or rejects it
+// (screens/admin/AdminVerifyScreen.tsx). No photo of the ID is stored. Applying does
+// not wait for it: employers see "PWD ID verified" on an applicant who has it.
 //
-// - Applicants give their PWD ID number, the city or municipality that issued it, and
-//   its expiry date. The admin looks the number up in the DOH Philippine Registry for
-//   Persons with Disabilities. No photo of the ID is stored. Applying does not wait
-//   for it: employers see "PWD ID verified" on an applicant who has it.
-// - Employers give their DTI or SEC registration number, TIN and business address. The
-//   admin looks them up with DTI or SEC. Until approved, an employer cannot post, and
-//   their jobs are hidden from applicants: no fake job posts reach blind job seekers.
+// Employers are not verified (business verification was removed on December 8, 2026).
+// Requests employers sent before then are still stored, but no screen reads them.
 //
-// Stored as two rows per person, each written by one side only:
+// Stored as two rows per applicant, each written by one side only:
 //   verify_request:<userId>   what the person sent (they write it)
 //   verify_review:<userId>    the admin's decision on it (the admin writes it)
 // A review counts only for the request it was made on (same `submittedAt`), so sending
@@ -22,18 +19,7 @@ export type VerifyStatus = 'none' | 'pending' | 'approved' | 'rejected'
 
 export interface ApplicantProof { kind: 'applicant'; pwdId: string; issuedBy: string; expires: string }
 
-export type RegistrationType = 'DTI' | 'SEC' | 'Other'
-export interface EmployerProof {
-  kind: 'employer'
-  regType: RegistrationType
-  /** For 'Other': the office that registered the business, e.g. "Cooperative Development Authority". */
-  regOffice: string
-  regNumber: string; tin: string; address: string
-}
-
-export type Proof = ApplicantProof | EmployerProof
-
-export interface VerifyRequest { userId: string; role: Role; name: string; proof: Proof; submittedAt: string }
+export interface VerifyRequest { userId: string; role: Role; name: string; proof: ApplicantProof; submittedAt: string }
 export interface VerifyReview { userId: string; submittedAt: string; decision: 'approved' | 'rejected'; reason: string; reviewedAt: string }
 export interface Verification { status: VerifyStatus; request: VerifyRequest | null; review: VerifyReview | null }
 
@@ -45,12 +31,8 @@ export function verificationOf(request: VerifyRequest | null, review: VerifyRevi
 }
 
 // ── where the admin checks ────────────────────────────────────────────────────
-// Government sites; DOH and SEC refuse automated visits, so they are opened by hand.
-export const CHECK_SITES = {
-  pwd: { name: 'the DOH PWD Registry', url: 'https://pwd.doh.gov.ph/tbl_pwd_id_verificationlist.php' },
-  DTI: { name: 'DTI Business Name Search', url: 'https://bnrs.dti.gov.ph/search' },
-  SEC: { name: 'Check with SEC', url: 'https://checkwithsec.sec.gov.ph/' },
-} as const
+// The DOH site refuses automated visits, so the admin opens it by hand.
+export const PWD_REGISTRY = { name: 'the DOH PWD Registry', url: 'https://pwd.doh.gov.ph/tbl_pwd_id_verificationlist.php' } as const
 
 // ── checks on what is typed (English; the applicant form passes them through t()) ──
 
@@ -67,22 +49,6 @@ export function pwdIdProblem(input: string): string | null {
 
 /** The PWD ID number as stored: groups kept, single dashes between them. */
 export const cleanPwdId = (input: string) => (input || '').trim().split(/[\s-]+/).filter(Boolean).join('-')
-
-/** A TIN: 9 digits, or 12 with the branch code. */
-export function tinProblem(input: string): string | null {
-  const v = (input || '').trim()
-  if (/[^\d\s-]/.test(v) || ![9, 12].includes(digits(v).length)) return 'A TIN has 9 digits, or 12 with the branch code, for example 123-456-789-000.'
-  return null
-}
-
-/** "123-456-789-000" */
-export const formatTin = (input: string) => (digits(input).match(/\d{1,3}/g) || []).join('-')
-
-export function regNumberProblem(input: string): string | null {
-  const v = (input || '').trim()
-  if (v.length < 4 || v.length > 40) return 'Type the registration number exactly as it is on your certificate.'
-  return null
-}
 
 /** An expiry date (yyyy-mm-dd) that has already passed; an empty date is fine (some IDs have none). */
 export function expiredProblem(date: string): string | null {

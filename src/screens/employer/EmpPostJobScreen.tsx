@@ -8,7 +8,6 @@ import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { FormField } from '@/components/ui/FormField'
 import { BTN_SECONDARY } from '@/components/ui/PageCard'
 import { Spinner } from '@/components/ui/Spinner'
-import type { Verification } from '@/lib/verification'
 import type { Job, Screen, User } from '@/types'
 
 const ERROR_ID = 'pj-error'
@@ -36,12 +35,6 @@ export function EmpPostJobScreen({ user, onNavigate, editJobId }: {
   // Set once the status is settled (saved, or given back), so it is not given back twice
   const settled = useRef(false)
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
-  // A new post needs a verified business; editing an existing one does not (it stays hidden until then)
-  const [verification, setVerification] = useState<Verification | null>(null)
-  useEffect(() => {
-    if (editJobId) return
-    api.getVerification(user.id).then(setVerification).catch((e: any) => setError(`Couldn't check your business verification: ${e.message}`))
-  }, [editJobId, user.id])
 
   useEffect(() => {
     if (!editJobId) return
@@ -125,26 +118,6 @@ export function EmpPostJobScreen({ user, onNavigate, editJobId }: {
   }
 
   if (editJobId && !editing && !error) return <div className="flex-1 flex items-center justify-center text-white" role="status">Loading…</div>
-  if (!editJobId && !verification && !error) return <div className="flex-1 flex items-center justify-center text-white" role="status">Loading…</div>
-  if (!editJobId && verification && verification.status !== 'approved') {
-    return (
-      <div className="flex-1 p-4 sm:p-6 pb-24 sm:pb-24">
-        <section aria-labelledby="pj-verify" className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 sm:p-8 max-w-2xl">
-          <h1 id="pj-verify" className="text-2xl font-bold text-[#1a4fa0]">Verify your business first</h1>
-          <p className="mt-2 text-gray-800">
-            {verification.status === 'pending'
-              ? 'Your business details are waiting to be checked. You can post jobs as soon as they are approved; you will be told in your notifications.'
-              : verification.status === 'rejected'
-                ? `Your business could not be verified: ${verification.review?.reason || ''} Correct the details on your dashboard and send them again.`
-                : 'To protect blind job seekers from fake job posts, every employer is checked before posting. Send your business registration on your dashboard.'}
-          </p>
-          <button type="button" onClick={() => onNavigate('emp-dashboard')} className="btn-primary min-h-11 px-5 mt-5">
-            {verification.status === 'pending' ? 'Back to dashboard' : 'Go to business verification'}
-          </button>
-        </section>
-      </div>
-    )
-  }
 
   return (
     <div className="flex-1 flex p-4 sm:p-6 pb-24 sm:pb-24">

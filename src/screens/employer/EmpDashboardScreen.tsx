@@ -5,7 +5,6 @@ import { jobIsOpen, jobPostProblem } from '@/lib/jobs/job-post'
 import { toast } from '@/lib/toast'
 import { useUpdateTick } from '@/hooks/useUpdateTick'
 import type { Applicant, Job, Screen, User } from '@/types'
-import { BusinessVerification } from './BusinessVerification'
 
 export function EmpDashboardScreen({ user, onNavigate, onViewCandidates, onEditJob }: {
   user: User; onNavigate: (s: Screen) => void; onViewCandidates: (jobId: string) => void
@@ -56,7 +55,6 @@ export function EmpDashboardScreen({ user, onNavigate, onViewCandidates, onEditJ
   return (
     <div className="flex-1 p-4 sm:p-6 pb-24 sm:pb-24 overflow-y-auto">
       <h1 className="text-2xl font-bold text-white mb-6">Employer <span className="text-[#bfdbfe]">Dashboard</span></h1>
-      <BusinessVerification user={user} />
 
       {/* Stat tiles */}
       <div className="grid grid-cols-2 gap-4 mb-6">

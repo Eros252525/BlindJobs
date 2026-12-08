@@ -3,34 +3,25 @@ import { jobIsOpen, jobPostProblem, type JobPostFields } from '@/lib/jobs/job-po
 import type { Job } from '@/types'
 import { kvGet, kvList, kvSet } from './client'
 import { notifyJobMatches } from './notifications'
-import { getVerification, verifiedIds } from './verification'
 
 // ── Jobs ──────────────────────────────────────────────────────────────────────
 
 // Active, and nothing on the post needs fixing (see job-post.ts)
 export const isOpen = (job: any) => jobIsOpen(job)
 
-/**
- * Every listed job, each marked with whether its employer is verified. A job of an
- * employer who is not counts as closed (jobIsOpen), so it is not offered to anyone,
- * but stays visible to an applicant who already applied to it.
- */
 export async function getJobs() {
-  const [rows, legacy, verified] = await Promise.all([kvList('job:'), kvGet('jobs:list'), verifiedIds('employer')])
+  const [rows, legacy] = await Promise.all([kvList('job:'), kvGet('jobs:list')])
   const legacyIds = new Set<string>(legacy?.ids || [])
   // Jobs posted before `listed` existed count only if the old list still names
   // them: deleting one used to just drop it from that list and leave its row behind.
   return rows
     .filter(j => j && !j.deleted && (j.listed || legacyIds.has(j.id)))
-    .map(j => ({ ...j, employerVerified: verified.has(j.employerId) }))
     .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))
 }
 
 export async function postJob(body: Record<string, any>) {
   const problem = jobPostProblem(body as JobPostFields)
   if (problem) throw new Error(problem)
-  // Only a verified business posts (see lib/verification.ts)
-  if ((await getVerification(body.employerId)).status !== 'approved') throw new Error('Your business must be verified before you can post a job. Send your business details on your dashboard.')
   const id = crypto.randomUUID()
   const job = { id, ...body, createdAt: new Date().toISOString(), listed: true }
   await kvSet(`job:${id}`, job)
