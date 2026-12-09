@@ -461,6 +461,23 @@ native speaker, ideally one who uses a screen reader, before launch.
 The built-in reader starts on and reads the whole page when the app opens. Muting it
 (2 or F2) is remembered, so a reload stays quiet until F2 turns it back on.
 
+Audio in every function (thesis panel, December 10, 2026), the same for applicants,
+employers and the admin. The reader says:
+
+- the item that gets focus (Tab, arrow keys or a click), with its state: checked,
+  selected, open;
+- the title of a dialog as focus enters it;
+- "Activating: …" as a button is pressed with Enter or Space, before its result;
+- every message the page shows in a live region (`role="status"`, `role="alert"`,
+  `aria-live`): errors at once, other notes (saved, jobs found, page 2 of 3) after
+  the current sentence;
+- a check box ticked, a dropdown changed with the mouse, a file chosen, a toggle
+  button pressed;
+- the name of each new screen.
+
+So a new message needs only a live region to be heard; it should not also call
+`sr.announce` unless it must cut in (the reader skips a line it said a moment ago).
+
 ## Accessibility rules for changes
 
 - Every input has a visible `<label>`; required/optional is written in words.

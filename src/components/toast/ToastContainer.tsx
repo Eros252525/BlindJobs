@@ -29,7 +29,7 @@ export function ToastContainer() {
     setToastListener((item) => {
       const id = ++nextId
       setToasts(prev => [...prev, { ...item, id }].slice(-MAX_TOASTS))
-      sr.announce(item.msg) // the built-in reader doesn't listen to live regions
+      sr.announce(item.msg) // said at once; the live region below repeats it only for NVDA/TalkBack
     })
     return () => setToastListener(null)
   }, [])

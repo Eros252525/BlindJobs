@@ -26,9 +26,24 @@ let focusHandler: ((e: FocusEvent) => void) | null = null
 let keyHandler: ((e: KeyboardEvent) => void) | null = null
 let onToggleCb: ((v: boolean) => void) | null = null
 
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+// The last line said, so a message spoken by a screen is not said a second time when
+// the same words then appear in a live region (or a choice is spoken by two paths).
+let last = { text: '', at: 0 }
+function remember(text: string) { last = { text: norm(text), at: Date.now() } }
+function heardJustNow(text: string) { return norm(text) === last.text && Date.now() - last.at < 2500 }
+
+// True while the whole screen is being read: a quiet status that changes meanwhile is
+// part of what is being read, so it is not queued after the end of the page.
+let reading = false
+let readRun = 0
+function stopReading() { reading = false; readRun++ }
+
 export function speak(text: string, interrupt = true) {
   if (!enabled || !text.trim()) return
-  if (interrupt) synth.cancel()
+  if (interrupt) { synth.cancel(); stopReading() }
+  remember(text)
   const utt = utter(text.trim())
   utt.rate = 1.0
   utt.pitch = 1.0
@@ -39,6 +54,8 @@ export function speak(text: string, interrupt = true) {
 export function announce(text: string) {
   if (!enabled) return
   synth.cancel()
+  stopReading()
+  remember(text)
   const utt = utter(text)
   utt.rate = 0.95
   utt.pitch = 1.05
@@ -68,6 +85,7 @@ function setEnabled(on: boolean, offMessage = t('Screen reader off. Press F2 to 
   } else {
     choiceOpen = false
     synth.cancel()
+    stopReading()
     synth.speak(utter(offMessage))
   }
 }
@@ -147,6 +165,9 @@ export function setScreenScript(lines: string[] | null) {
 export function readScreen(intro = '') {
   if (!enabled) return
   synth.cancel()
+  stopReading()
+  reading = true
+  const run = readRun
   choiceOpen = true
   const parts = [intro, ...(script ?? pageLines()), prompt()].filter(Boolean)
   parts.forEach((text, i) => {
@@ -154,10 +175,83 @@ export function readScreen(intro = '') {
     if (i === 0) {
       utt.onerror = (e) => {
         if (e.error === 'not-allowed') { waitingForGesture = true; pendingIntro = intro }
+        if (readRun === run) reading = false
       }
     }
+    if (i === parts.length - 1) utt.onend = () => { if (readRun === run) reading = false }
     synth.speak(utt)
   })
+}
+
+// ── Messages that appear on the page ──────────────────────────────────────────
+// Errors, "Saved", match counts, upload progress and the like are shown in live
+// regions. NVDA and TalkBack read those by themselves; this reader listens for them
+// too, so every action on every screen (applicant, employer, admin) is heard.
+
+const LIVE = '[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"], [role="log"]'
+const URGENT = '[aria-live="assertive"], [role="alert"]'
+
+function onMutations(list: MutationRecord[]) {
+  if (!enabled) return
+  const changed = new Set<Element>()
+  for (const m of list) {
+    // A toggle button that was pressed (selected, opened) says its new state
+    if (m.type === 'attributes') {
+      if (m.target === document.activeElement && m.target instanceof HTMLElement) {
+        const said = describeElement(m.target)
+        if (said && !heardJustNow(said)) speak(said)
+      }
+      continue
+    }
+    const target = m.target instanceof Element ? m.target : m.target.parentElement
+    const region = target?.closest(LIVE)
+    if (region) { changed.add(region); continue }
+    // A quiet status that arrives with a new screen or section is read with it; an
+    // error that appears is said straight away
+    m.addedNodes.forEach(n => {
+      if (!(n instanceof Element)) return
+      if (n.matches(URGENT)) changed.add(n)
+      n.querySelectorAll(URGENT).forEach(a => changed.add(a))
+    })
+  }
+  changed.forEach(el => {
+    if (!el.isConnected || el.closest('[aria-hidden="true"], [hidden], [inert]')) return
+    const text = norm(el.textContent || '')
+    if (!text || heardJustNow(text)) return
+    if (el.closest(URGENT)) announce(text)
+    else if (!reading) speak(text, false) // after what is being said now
+  })
+}
+
+// ── Choices that change without focus moving ──────────────────────────────────
+
+let arrowAt = 0
+
+function onChange(e: Event) {
+  if (!enabled) return
+  const el = e.target
+  if (el instanceof HTMLInputElement) {
+    if (el.type === 'checkbox' || el.type === 'radio') {
+      const said = describeElement(el)
+      if (!heardJustNow(said)) speak(said)
+    } else if (el.type === 'file') {
+      const names = Array.from(el.files ?? []).map(f => f.name).join(', ')
+      speak(names ? t('File chosen: {name}', { name: names }) : t('No file chosen.'))
+    }
+  } else if (el instanceof HTMLSelectElement) {
+    // Arrow keys on a dropdown are already spoken by the arrow navigation
+    if (Date.now() - arrowAt < 400) return
+    speak(t('{option} selected', { option: el.options[el.selectedIndex]?.text || '' }))
+  }
+}
+
+/** The dialog's title, said once as focus enters it from outside. */
+function dialogName(el: HTMLElement, from: Element | null): string {
+  const dialog = el.closest<HTMLElement>('[role="dialog"], [role="alertdialog"], dialog')
+  if (!dialog || (from && dialog.contains(from))) return ''
+  const by = dialog.getAttribute('aria-labelledby')
+  const name = dialog.getAttribute('aria-label') || (by && document.getElementById(by)?.textContent) || ''
+  return name.trim() ? t('{name}, dialog.', { name: norm(name) }) : t('Dialog.')
 }
 
 function isTyping(target: EventTarget | null) {
@@ -179,9 +273,30 @@ function onPointerDown() {
   if (waitingForGesture) startAfterGesture()
 }
 
+/** A toggle button's state: "pressed", "expanded" and so on, after its name. */
+function stateOf(el: HTMLElement): string {
+  const pressed = el.getAttribute('aria-pressed')
+  if (pressed === 'true' || pressed === 'false') return pressed === 'true' ? t('selected') : t('not selected')
+  const expanded = el.getAttribute('aria-expanded')
+  if (expanded === 'true' || expanded === 'false') return expanded === 'true' ? t('open') : t('closed')
+  return ''
+}
+
 function describeElement(el: HTMLElement): string {
+  const base = describeName(el)
+  const state = stateOf(el)
+  return state && base ? `${base}, ${state}` : base
+}
+
+function describeName(el: HTMLElement): string {
   const aria = el.getAttribute('aria-label')
-  if (aria) return aria
+  const type = (el as HTMLInputElement).type?.toLowerCase()
+  const isInput = el.tagName === 'INPUT'
+  // A labelled check box still says whether it is ticked
+  if (aria && isInput && (type === 'radio' || type === 'checkbox')) {
+    return `${aria}, ${type === 'radio' ? 'radio button' : 'check box'}, ${(el as HTMLInputElement).checked ? 'checked' : 'not checked'}`
+  }
+  if (aria && !(isInput && type === 'file')) return aria
 
   const id = el.id
   const forLabel = id ? document.querySelector<HTMLLabelElement>(`label[for="${id}"]`) : null
@@ -190,8 +305,7 @@ function describeElement(el: HTMLElement): string {
 
   const tag = el.tagName.toLowerCase()
   const role = el.getAttribute('role')
-  const type = (el as HTMLInputElement).type?.toLowerCase()
-  const text = el.textContent?.replace(/\s+/g, ' ').trim() || ''
+  const text = shownText(el)
   const placeholder = (el as HTMLInputElement).placeholder || ''
   const value = (el as HTMLInputElement).value || ''
 
@@ -201,6 +315,11 @@ function describeElement(el: HTMLElement): string {
       : labelText
     const checked = (el as HTMLInputElement).checked
     return `${name || 'Option'}, ${type === 'radio' ? 'radio button' : 'check box'}, ${checked ? 'checked' : 'not checked'}`
+  }
+
+  if (tag === 'input' && type === 'file') {
+    const chosen = Array.from((el as HTMLInputElement).files ?? []).map(f => f.name).join(', ')
+    return `${aria || labelText || t('File')}, ${t('file picker')}, ${chosen ? t('File chosen: {name}', { name: chosen }) : t('No file chosen.')} ${t('Press Enter to choose a file.')}`
   }
 
   if (tag === 'input' || tag === 'textarea') {
@@ -243,9 +362,26 @@ function onFocus(e: FocusEvent) {
   if (window.__quietFocus) return
   const el = e.target as HTMLElement
   if (!el || el.tagName === 'BODY' || el.tagName === 'HTML') return
+  const from = e.relatedTarget as Element | null
   const desc = describeElement(el)
-  const question = groupQuestion(el, e.relatedTarget as Element | null)
-  if (desc) speak(question ? `${question}. ${desc}` : desc)
+  const before = [dialogName(el, from), groupQuestion(el, from)].filter(Boolean).join(' ')
+  if (desc) speak(before ? `${before} ${desc}` : desc)
+}
+
+function isButton(el: Element | null): el is HTMLElement {
+  return !!el && (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button')
+}
+
+// Said as the press happens, before its result (a dialog opening, "Saved"), so the
+// result is not cut off
+function sayActivating(el: HTMLElement) {
+  speak(t('Activating: {name}', { name: el.getAttribute('aria-label') || shownText(el) || t('button') }))
+}
+
+/** Text as laid out, so lines in a card ("Ana Cruz" / "Encoder") don't run together. */
+function shownText(el: HTMLElement): string {
+  const lines = (el.innerText ?? el.textContent ?? '').split('\n').map(norm).filter(Boolean)
+  return lines.join(', ')
 }
 
 // F2 alone toggles the reader: a single key, no combination to hold.
@@ -254,6 +390,7 @@ function onFocus(e: FocusEvent) {
 // (F5 reload, F7 caret browsing, F9 Edge Immersive Reader, F12 DevTools are not),
 // and as a non-character key it is allowed as a single-key shortcut (WCAG 2.1.4).
 function onKeyDown(e: KeyboardEvent) {
+  if (e.key.startsWith('Arrow')) arrowAt = Date.now()
   if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
 
   // Speech was blocked at load: this first key press starts the reading instead of
@@ -275,22 +412,18 @@ function onKeyDown(e: KeyboardEvent) {
     if (e.key === '2') { e.preventDefault(); setEnabled(false, t('Screen reader muted. Press F2 to turn it back on.')); return }
   }
   choiceOpen = false
+
+  // Enter presses a button on key down
+  if (enabled && e.key === 'Enter' && isButton(document.activeElement)) sayActivating(document.activeElement)
 }
 
+// Space presses a button on key up
 function onKey(e: KeyboardEvent) {
-  if (e.type !== 'keyup') return
-  if (!enabled) return
-
-  if (e.key === 'Enter') {
-    const el = document.activeElement as HTMLElement
-    if (el) {
-      const tag = el.tagName.toLowerCase()
-      if (tag === 'button' || el.getAttribute('role') === 'button') {
-        speak(`Activating: ${el.textContent?.trim() || 'button'}`)
-      }
-    }
-  }
+  if (!enabled || e.key !== ' ' || e.altKey || e.ctrlKey || e.metaKey) return
+  if (isButton(document.activeElement)) sayActivating(document.activeElement)
 }
+
+let observer: MutationObserver | null = null
 
 export function init(cb: (v: boolean) => void) {
   onToggleCb = cb
@@ -301,6 +434,13 @@ export function init(cb: (v: boolean) => void) {
   document.addEventListener('keyup', keyHandler)
   document.addEventListener('keydown', onKeyDown)
   document.addEventListener('pointerdown', onPointerDown)
+  // Capture: read the choice before a screen's own handler clears it (file pickers do)
+  document.addEventListener('change', onChange, true)
+  observer = new MutationObserver(onMutations)
+  observer.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ['aria-pressed', 'aria-expanded'],
+  })
 
   // On from the start unless the user muted it last time; give the screen a moment
   // to load its data before reading it.
@@ -316,6 +456,8 @@ export function init(cb: (v: boolean) => void) {
     if (keyHandler) document.removeEventListener('keyup', keyHandler)
     document.removeEventListener('keydown', onKeyDown)
     document.removeEventListener('pointerdown', onPointerDown)
+    document.removeEventListener('change', onChange, true)
+    observer?.disconnect()
     synth.cancel()
     if (voiceEnabled) recognition?.stop()
   }
