@@ -64,10 +64,10 @@ function LegalDialog({ doc, onClose }: { doc: LegalDoc; onClose: () => void }) {
   )
 }
 
-// An Accessibility statement item ("1.4.3 Contrast (Minimum) (Level AA). WCAG: “…” Blind Jobs: …")
+// An Accessibility statement item ("1.4.3 Contrast (Minimum) (Level AA). WCAG: “…” VI Jobs: …")
 // is laid out in three parts: the criterion, W3C's words set apart as a quotation, and ours.
 // Any other item is plain text.
-const CRITERION = /^(.+?\(Level AA?\))\. WCAG: (“.+”) Blind Jobs: (.+)$/s
+const CRITERION = /^(.+?\(Level AA?\))\. WCAG: (“.+”) VI Jobs: (.+)$/s
 
 function Item({ text }: { text: string }) {
   const m = CRITERION.exec(text)
@@ -78,7 +78,7 @@ function Item({ text }: { text: string }) {
       <blockquote className="mt-1 border-l-4 border-gray-400 pl-3 text-gray-700">
         <span className="sr-only">{t('WCAG says:')} </span>{m[2]}
       </blockquote>
-      <span className="block mt-1"><span className="font-semibold">{t('How Blind Jobs meets it:')}</span> {m[3]}</span>
+      <span className="block mt-1"><span className="font-semibold">{t('How VI Jobs meets it:')}</span> {m[3]}</span>
     </>
   )
 }

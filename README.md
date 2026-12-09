@@ -1,8 +1,15 @@
-# Blind Jobs
+# VI Jobs
 
 A job portal for partially, legally and totally blind job seekers in the Philippines,
 and the employers who hire them. Built to WCAG 2.2 AA with a screen reader, keyboard
 and low vision in mind from the start.
+
+The name was Blind Jobs until December 10, 2026, when the thesis panel asked for
+"VI Jobs" (VI: visually impaired). Only what people see, hear or receive by email was
+renamed. The internal names stay, because renaming them would break things: the server
+function `blindjobs-email`, the saved-settings keys `blindjobs.*` (renaming would reset
+everyone's language and reader choice), and the sending Gmail address. The built-in
+reader says the name as "V.I. Jobs", so no voice reads "VI" as the number six.
 
 ## Run it
 
@@ -276,15 +283,15 @@ A failed sign-in always says "Email, username or password is incorrect.", so the
 never tells anyone whether an account exists.
 
 Both are sent by the Edge Function `supabase/functions/blindjobs-email/`, through a
-Gmail account made for Blind Jobs. The same function is the whole server (see Security),
+Gmail account made for VI Jobs. The same function is the whole server (see Security),
 so nothing works until it is deployed.
 
 One-time setup (about 15 minutes):
 
-1. Make a Gmail account for Blind Jobs (e.g. `blindjobs.noreply@gmail.com`). In its
+1. Make a Gmail account for VI Jobs (e.g. `blindjobs.noreply@gmail.com`). In its
    Google Account, turn on **2-Step Verification**, then open
    https://myaccount.google.com/apppasswords and create an app password named
-   "Blind Jobs". Copy the 16 letters.
+   "VI Jobs". Copy the 16 letters.
 2. Install the Supabase CLI: `npm install -g supabase`, then `supabase login`.
 3. In this folder:
    ```
@@ -306,7 +313,7 @@ address) as a secret too, so the welcome email links to the app.
 Under the Sign in form, Google's own button (`src/components/auth/GoogleSignInButton.tsx`)
 signs in to the account that uses the Gmail the person picks, applicant or employer.
 Google proves the address; the email function's `google-sign-in` action checks Google's
-token (that it is real, meant for Blind Jobs, and the address confirmed) and finds the
+token (that it is real, meant for VI Jobs, and the address confirmed) and finds the
 account: one registered with that Gmail, or an applicant who added it to their profile
 (which then counts as confirmed). One Tap, the prompt that pops up by itself, is off,
 because it would interrupt a screen reader.
@@ -367,9 +374,9 @@ November 2026; older applications show only their date applied and current stage
   until Save resume. Scanned pictures have no text and are reported as such.
 - **Attaching.** Optionally the file is kept (`resume_file:<id>`, up to 2 MB; its name and
   size are `resumeFile` on the profile). Employers the applicant applied to can download it.
-- **Proof.** "Verified by Blind Jobs" on the resume, in the employer's applicant window and
-  on the printout lists only what Blind Jobs vouches for: passed skills checks, jobs hired
-  for through Blind Jobs (an employer moved the application to Hired; `getHires`), and
+- **Proof.** "Verified by VI Jobs" on the resume, in the employer's applicant window and
+  on the printout lists only what VI Jobs vouches for: passed skills checks, jobs hired
+  for through VI Jobs (an employer moved the application to Hired; `getHires`), and
   "PWD ID verified" for applicants the admin checked before December 9, 2026. The applicant
   can hide any of those jobs (`hiddenHires`). A PWD ID photo the applicant added is not
   listed here, since nobody checks it.
@@ -417,7 +424,7 @@ username is asked; the function finds the account from the Gmail (`send-reset` w
 - an account that signs in with it (employers, applicants made with Google or from before
   usernames), or else
 - an older username account that added it on its profile, once confirmed with a code. A
-  username account without a confirmed Gmail asks Blind Jobs for help.
+  username account without a confirmed Gmail asks VI Jobs for help.
 
 `reset-password` answers the account's type and what it signs in with (username or
 email), which Sign in then fills in. The page answers the same whether or not the Gmail

@@ -15,9 +15,9 @@ export function AuthShell({ children, width = 'max-w-md', braille = false, showc
       <img className="auth-brand-mark" src="/images/logo.jpg" alt="" />
       <div className="flex flex-col gap-1.5">
         {/* Wordmark is set tight like the logo; give assistive tech the spaced name. */}
-        <span className="auth-brand-name" aria-hidden="true">BLIND<span>JOBS</span></span>
-        <span className="sr-only">Blind Jobs</span>
-        {braille && <BrailleText text="blind jobs" className="auth-brand-braille" />}
+        <span className="auth-brand-name" aria-hidden="true">VI<span> JOBS</span></span>
+        <span className="sr-only">VI Jobs</span>
+        {braille && <BrailleText text="vi jobs" className="auth-brand-braille" />}
       </div>
     </div>
   )

@@ -132,7 +132,7 @@ export function ForgotPasswordScreen({ onDone, onBack }: {
         </form>
       )}
 
-      <p className="mt-5 text-sm text-gray-700">{t('No Gmail on your account? Ask Blind Jobs for help to get back into it.')}</p>
+      <p className="mt-5 text-sm text-gray-700">{t('No Gmail on your account? Ask VI Jobs for help to get back into it.')}</p>
       <button type="button" className="auth-link block mx-auto mt-5" onClick={onBack}>{t('Back to sign in')}</button>
     </AuthShell>
   )

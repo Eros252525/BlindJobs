@@ -1,5 +1,5 @@
-// What Blind Jobs vouches for on a resume: a verified PWD ID, jobs hired for through
-// Blind Jobs, and skills checks passed here. Shown on the applicant's resume, to the
+// What VI Jobs vouches for on a resume: a verified PWD ID, jobs hired for through
+// VI Jobs, and skills checks passed here. Shown on the applicant's resume, to the
 // employers they apply to, and on the printable resume (lib/resume-print.ts).
 import { betterResult } from '@/lib/skills/typing-check'
 import { MAX_ATTACH_BYTES } from '@/lib/resume-import/read-file'
@@ -9,7 +9,7 @@ import { kvDelete, kvGet, kvSet } from './client'
 import { getVerification } from './verification'
 
 /**
- * Jobs this applicant was hired for through Blind Jobs, newest first: applications an
+ * Jobs this applicant was hired for through VI Jobs, newest first: applications an
  * employer moved to Hired. The date is when it reached Hired, or when they applied
  * for applications from before stage dates were kept.
  */
@@ -84,7 +84,7 @@ export async function removeResumeFile(applicantId: string) {
 
 // ── a photo of the applicant's PWD ID ────────────────────────────────────────
 // Kept like the resume file: the applicant adds or removes it, and the employers they
-// apply to can see it. Blind Jobs does not check it.
+// apply to can see it. VI Jobs does not check it.
 
 /** Adds the photo (already shrunk, lib/image.ts) in place of any earlier one. */
 export async function savePwdIdPhoto(applicantId: string, photo: ShrunkPhoto): Promise<ResumeFileInfo> {

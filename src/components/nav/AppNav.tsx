@@ -57,11 +57,11 @@ export function AppNav({ active, user, onNavigate, home, links, msgScreen, menuI
   return (
     <nav ref={navRef} aria-label={t('Main')} data-nav-zone="navbar"
       className={`app-nav w-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0 sticky top-0 z-40 ${scrolled ? 'is-scrolled' : ''}`}>
-      <button type="button" onClick={() => onNavigate(home)} data-speak="blind jobs, home" aria-label={t('Blind Jobs, home')}
+      <button type="button" onClick={() => onNavigate(home)} aria-label={t('VI Jobs, home')}
         className="nav-logo text-lg font-bold flex items-center gap-2.5 shrink-0">
         <img src="/images/logo.jpg" alt="" className="nav-logo-mark" />
         {/* the word goes on narrow phones, so Notifications, Account and Menu still fit */}
-        <span aria-hidden="true" className="hidden min-[480px]:inline"><span className="text-[#1a4fa0]">blind</span><span className="text-gray-900">jobs</span></span>
+        <span aria-hidden="true" className="hidden min-[480px]:inline"><span className="text-[#1a4fa0]">VI</span><span className="text-gray-900"> Jobs</span></span>
       </button>
 
       <div ref={trackRef} className="nav-track hidden md:flex">

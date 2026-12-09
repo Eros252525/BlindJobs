@@ -38,7 +38,7 @@ let nextLine = 0
 
 export function AuthShowcase({ heading }: { heading: string }) {
   const [lines, setLines] = useState<Line[]>(() => [
-    { id: nextLine++, text: 'Blind Jobs, web page' },
+    { id: nextLine++, text: 'VI Jobs, web page' },
     { id: nextLine++, text: `${heading}, heading level 1` },
   ])
 

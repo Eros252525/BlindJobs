@@ -29,7 +29,7 @@ export function interviewCalendarFile(iv: Interview, jobTitle: string, company: 
   const end = new Date(start.getTime() + iv.minutes * 60_000)
   const description = [`${iv.mode}${iv.where ? `: ${iv.where}` : ''}`, iv.details].filter(Boolean).join('\n')
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Blind Jobs//Interview//EN', 'BEGIN:VEVENT',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VI Jobs//Interview//EN', 'BEGIN:VEVENT',
     `UID:${iv.id}@blind-jobs`, `DTSTAMP:${icsTime(new Date())}`, `DTSTART:${icsTime(start)}`, `DTEND:${icsTime(end)}`,
     `SUMMARY:${icsText(`Interview: ${jobTitle} at ${company}`)}`,
     `DESCRIPTION:${icsText(description)}`,

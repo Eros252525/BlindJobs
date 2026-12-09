@@ -30,7 +30,7 @@ export async function getVerificationQueue(): Promise<Verification[]> {
 
 /** The admin approves or rejects a request; the person is told in their notifications. */
 export async function reviewVerification(admin: User, request: VerifyRequest, decision: VerifyReview['decision'], reason: string) {
-  if (admin.role !== 'admin') throw new Error('Only the Blind Jobs admin can do this.')
+  if (admin.role !== 'admin') throw new Error('Only the VI Jobs admin can do this.')
   if (decision === 'rejected' && !reason.trim()) throw new Error('Say why, so the person knows what to fix.')
   const current = await kvGet(`verify_request:${request.userId}`)
   // They sent new details while this was open: review those instead

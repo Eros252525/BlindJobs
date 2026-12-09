@@ -66,7 +66,7 @@ export function IntroScreen({ onContinue }: { onContinue: () => void }) {
   return (
     <AuthShell width="max-w-6xl" braille>
       <p className="auth-eyebrow">{t('Navigation guide')}</p>
-      <h1 className="mt-1 text-3xl font-bold text-gray-900">{t('Welcome to Blind Jobs')}</h1>
+      <h1 className="mt-1 text-3xl font-bold text-gray-900">{t('Welcome to VI Jobs')}</h1>
       <p className="mt-2 text-gray-700">{t('Use the keyboard, a mouse or touch — everything works with each. The screen reader reads focused items aloud.')}</p>
 
       {/* Two columns on wide screens so the whole guide fits without scrolling;

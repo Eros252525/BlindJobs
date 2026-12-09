@@ -4,8 +4,8 @@ import { AuthShell } from '@/components/auth/AuthShell'
 
 // Both languages at once: the person cannot read the page in the other one yet
 const CHOICES: { lang: Lang; name: string; hint: string }[] = [
-  { lang: 'en', name: 'English', hint: 'Use Blind Jobs in English.' },
-  { lang: 'fil', name: 'Filipino (Tagalog)', hint: 'Gamitin ang Blind Jobs sa Filipino.' },
+  { lang: 'en', name: 'English', hint: 'Use VI Jobs in English.' },
+  { lang: 'fil', name: 'Filipino (Tagalog)', hint: 'Gamitin ang VI Jobs sa Filipino.' },
 ]
 
 /**

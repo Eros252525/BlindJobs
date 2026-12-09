@@ -13,7 +13,7 @@ const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
 
 /**
  * The typing check on the Profile page: type one sentence; the result shows on the
- * resume as "Tested on Blind Jobs" once passed. Only the typing is timed (first key to
+ * resume as "Tested on VI Jobs" once passed. Only the typing is timed (first key to
  * last key), so listening to the sentence first never counts against anyone.
  */
 export function TypingCheck({ userId, tested, onSaved }: {
@@ -76,7 +76,7 @@ export function TypingCheck({ userId, tested, onSaved }: {
       </h2>
       <p className="mt-1 text-sm text-gray-900">
         {passed
-          ? t('Your best result, {result}, shows on your resume as tested on Blind Jobs ({date}). You can try again to beat it.', { result: t('{wpm} words a minute, {pct}% accurate', resultVars(best!)), date: formatDate(best!.at) })
+          ? t('Your best result, {result}, shows on your resume as tested on VI Jobs ({date}). You can try again to beat it.', { result: t('{wpm} words a minute, {pct}% accurate', resultVars(best!)), date: formatDate(best!.at) })
           : best
             ? t('Your best try so far: {result}. To pass, you need {wpm} words a minute and {pct}% accuracy.', { result: t('{wpm} words a minute, {pct}% accurate', resultVars(best)), wpm: PASS_WPM, pct: PASS_ACCURACY * 100 })
             : t('Optional. Type one sentence to prove your typing. A pass ({wpm} words a minute, {pct}% accurate) shows on your resume and counts more in your job fit.', { wpm: PASS_WPM, pct: PASS_ACCURACY * 100 })}
@@ -123,7 +123,7 @@ export function TypingCheck({ userId, tested, onSaved }: {
           </h3>
           <p className="mt-1 text-sm text-gray-900">
             {result.passed
-              ? t('It shows on your resume as tested on Blind Jobs.')
+              ? t('It shows on your resume as tested on VI Jobs.')
               : t('To pass, you need {wpm} words a minute and {pct}% accuracy. Try again with another sentence.', { wpm: PASS_WPM, pct: PASS_ACCURACY * 100 })}
           </p>
           <div className="mt-3 flex flex-wrap gap-3">

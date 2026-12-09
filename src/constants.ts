@@ -4,7 +4,7 @@ export const APPLICANT_SCREENS: Screen[] = ['dashboard', 'profile', 'jobs', 'mes
 
 export const EMPLOYER_SCREENS: Screen[] = ['emp-dashboard', 'emp-post-job', 'emp-applicants', 'emp-reports', 'emp-messages']
 
-// The Blind Jobs admin's screens (English only, like the employer's)
+// The VI Jobs admin's screens (English only, like the employer's)
 export const ADMIN_SCREENS: Screen[] = ['admin-verify']
 
 export const KANBAN_COLS = ['New', 'Reviewed', 'Interviewing', 'Hired', 'Rejected']

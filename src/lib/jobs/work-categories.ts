@@ -1,4 +1,4 @@
-// The kinds of work Blind Jobs suggests and tests for. Each one is here because
+// The kinds of work VI Jobs suggests and tests for. Each one is here because
 // blind and low-vision people are documented doing it for a living, most of them
 // in the Philippines. `evidence` says where that comes from, so nobody has to
 // take the list on trust.

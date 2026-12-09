@@ -11,11 +11,11 @@
 import type { Role } from '@/types'
 import { ACCESSIBILITY } from './accessibility-statement'
 
-// Who runs Blind Jobs, and where a user writes to use their privacy rights. Blind Jobs
+// Who runs VI Jobs, and where a user writes to use their privacy rights. VI Jobs
 // is a student thesis project; if it is ever run as a real service, name the
 // organisation and a contact address here and raise both documents' versions.
-const OPERATOR = 'Blind Jobs is a thesis project made by a group of BS Computer Science students for their thesis defense. It is not a registered company or a government service. The thesis team'
-const CONTACT = 'reply to any email Blind Jobs has sent you (codes, the welcome email or sign-in alerts all come from the Blind Jobs Gmail address)'
+const OPERATOR = 'VI Jobs is a thesis project made by a group of BS Computer Science students for their thesis defense. It is not a registered company or a government service. The thesis team'
+const CONTACT = 'reply to any email VI Jobs has sent you (codes, the welcome email or sign-in alerts all come from the VI Jobs Gmail address)'
 
 export type LegalDocId = 'privacy' | 'terms' | 'accessibility'
 
@@ -28,9 +28,9 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '3.0',
-  effective: 'December 9, 2026',
-  summary: 'This notice explains what personal data Blind Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173).',
+  version: '3.1',
+  effective: 'December 10, 2026',
+  summary: 'This notice explains what personal data VI Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173). VI Jobs was called Blind Jobs until December 10, 2026.',
   sections: [
     {
       heading: 'Who is responsible for your data',
@@ -42,17 +42,17 @@ const PRIVACY: LegalDoc = {
     },
     {
       heading: 'What we collect',
-      body: ['We collect only what you type into Blind Jobs, and what Google tells us if you use Sign in with Google.'],
+      body: ['We collect only what you type into VI Jobs, and what Google tells us if you use Sign in with Google.'],
       items: [
         'Applicants: your name, the Gmail address you sign in with (or, for accounts made before November 29, 2026, your username and any Gmail you added), mobile number, gender if you give it, type of visual disability, skills, city or province, education, work experience, assistive technology, preferred work setup, the workplace accommodations you would ask for, languages, your "About me" text, and a profile photo if you add one (employers see it when you apply).',
         'Employers: your company name, your Gmail address, and the jobs you post.',
-        'If you use Sign in with Google: Google tells us your Gmail address, that it is yours, and your first and last name, which fill in the registration form for you to check. We never see your Google password. An account made this way has no Blind Jobs password until you set one with "Forgot your password?".',
+        'If you use Sign in with Google: Google tells us your Gmail address, that it is yours, and your first and last name, which fill in the registration form for you to check. We never see your Google password. An account made this way has no VI Jobs password until you set one with "Forgot your password?".',
         'Everyone: your password, the messages you send, the jobs you apply to, and the stage of each application, with the date it reached each stage.',
         'Interviews: when an employer sets an interview, its time, kind (phone, video or on-site), place or link and details, and your answer to it (confirmed, or a request for another time with your note).',
         'Employers\' notes: an employer may give each application a rating from 1 to 5 and write private notes about it.',
-        'Applicants\' PWD ID photo, if you add one. It is optional. It shows everything printed on your card, which may include your ID number, address and type of disability. You can remove it at any time on the My Profile page. Blind Jobs does not check it.',
-        'PWD ID verification from before December 9, 2026, if you sent it then: your PWD ID number, the city or municipality that issued it, its expiry date, and whether it was approved. Blind Jobs no longer checks PWD IDs.',
-        'Your resume file, if you attach one, and the results of skills checks you take on Blind Jobs (for typing: words a minute and accuracy). When you choose a resume file to fill in your profile, it is read on your own device; only the items you tick are added, and the file itself is kept only if you choose to attach it.',
+        'Applicants\' PWD ID photo, if you add one. It is optional. It shows everything printed on your card, which may include your ID number, address and type of disability. You can remove it at any time on the My Profile page. VI Jobs does not check it.',
+        'PWD ID verification from before December 9, 2026, if you sent it then: your PWD ID number, the city or municipality that issued it, its expiry date, and whether it was approved. VI Jobs no longer checks PWD IDs.',
+        'Your resume file, if you attach one, and the results of skills checks you take on VI Jobs (for typing: words a minute and accuracy). When you choose a resume file to fill in your profile, it is read on your own device; only the items you tick are added, and the file itself is kept only if you choose to attach it.',
         'Everyone who registers with a Gmail address: a 6-digit code is emailed to it to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
       ],
     },
@@ -66,7 +66,7 @@ const PRIVACY: LegalDoc = {
     {
       heading: 'The health survey has been removed',
       body: [
-        'Earlier versions of Blind Jobs had an optional health survey (RAND-36). It was removed on October 24, 2026, and we no longer ask about your health beyond your type of visual disability.',
+        'Earlier versions of VI Jobs had an optional health survey (RAND-36). It was removed on October 24, 2026, and we no longer ask about your health beyond your type of visual disability.',
         'Answers that earlier versions saved are deleted from our server the next time you open your dashboard. We do not use them for anything in the meantime.',
       ],
     },
@@ -103,7 +103,7 @@ const PRIVACY: LegalDoc = {
         'An employer sees your full profile, including your disability type, contact details (your mobile number, and the Gmail you sign in with), the accommodations you would ask for, and your job-fit score for that job, only after you apply to one of that employer\'s jobs.',
         'An employer\'s rating and notes on your application are seen only by that employer, not by other employers. Their hiring reports leave out your type of visual disability. You can ask us for a copy of what is written about you (see "Your rights").',
         'If you add a photo of your PWD ID, the employers you apply to can see it, like your resume file. Other applicants, and employers you have not applied to, cannot.',
-        'The employers you apply to also see your attached resume file, your passed skills checks, and the jobs you were hired for through Blind Jobs. You can hide any of those jobs from your resume, and remove your file, on the My Profile page.',
+        'The employers you apply to also see your attached resume file, your passed skills checks, and the jobs you were hired for through VI Jobs. You can hide any of those jobs from your resume, and remove your file, on the My Profile page.',
         'Other applicants cannot see your profile.',
         'Job posts and company names are shown to all applicants.',
         'Your data is stored with Supabase, a cloud database service. Its servers may be outside the Philippines.',
@@ -134,7 +134,7 @@ const PRIVACY: LegalDoc = {
       heading: 'Withdrawing your consent',
       body: [
         'You may withdraw your consent at any time by writing to us.',
-        'Blind Jobs cannot work without your data, so withdrawing consent means we will close your account.',
+        'VI Jobs cannot work without your data, so withdrawing consent means we will close your account.',
       ],
     },
     {
@@ -147,13 +147,13 @@ const PRIVACY: LegalDoc = {
 const TERMS: LegalDoc = {
   id: 'terms',
   title: 'Terms and Conditions',
-  version: '1.5',
-  effective: 'December 9, 2026',
-  summary: 'These are the rules for using Blind Jobs, for applicants and for employers.',
+  version: '1.6',
+  effective: 'December 10, 2026',
+  summary: 'These are the rules for using VI Jobs, for applicants and for employers. VI Jobs was called Blind Jobs until December 10, 2026.',
   sections: [
     {
       heading: 'Agreeing to these terms',
-      body: ['By creating an account you agree to these terms. If you do not agree, please do not use Blind Jobs.'],
+      body: ['By creating an account you agree to these terms. If you do not agree, please do not use VI Jobs.'],
     },
     {
       heading: 'Your account',
@@ -169,7 +169,7 @@ const TERMS: LegalDoc = {
       heading: 'For applicants',
       body: [
         'Keep your resume truthful.',
-        'If you add a photo of a PWD ID, it must be a real photo of your own valid PWD ID. Blind Jobs does not check it, so employers may ask to see the card itself.',
+        'If you add a photo of a PWD ID, it must be a real photo of your own valid PWD ID. VI Jobs does not check it, so employers may ask to see the card itself.',
         'When you apply to a job, your profile is shared with that employer so they can consider you.',
       ],
     },
@@ -185,13 +185,13 @@ const TERMS: LegalDoc = {
     },
     {
       heading: 'Respectful use',
-      body: ['Do not use Blind Jobs to harass anyone, to send scams or spam, or to post anything false or unlawful.'],
+      body: ['Do not use VI Jobs to harass anyone, to send scams or spam, or to post anything false or unlawful.'],
     },
     {
-      heading: 'What Blind Jobs does and does not do',
+      heading: 'What VI Jobs does and does not do',
       body: [
-        'Blind Jobs is a thesis project by BS Computer Science students, made for their thesis defense. It may change, or be shut down, after the defense.',
-        'Blind Jobs connects applicants and employers. We do not guarantee that an applicant will be hired, or that an employer will find a candidate.',
+        'VI Jobs is a thesis project by BS Computer Science students, made for their thesis defense. It may change, or be shut down, after the defense.',
+        'VI Jobs connects applicants and employers. We do not guarantee that an applicant will be hired, or that an employer will find a candidate.',
         'Any job offer or employment contract is between the applicant and the employer.',
       ],
     },
@@ -225,8 +225,8 @@ export const NO_CONSENT: Consent = { privacy: false, terms: false }
 export function consentLabel(doc: ConsentDocId, role: Role): string {
   if (doc === 'terms') return 'I agree to the Terms and Conditions.'
   return role === 'applicant'
-    ? 'I have read the Privacy Notice. I consent to Blind Jobs collecting and using my personal data, including my type of visual disability, to match me with jobs and to share my profile with the employers I apply to.'
-    : 'I have read the Privacy Notice. I consent to Blind Jobs collecting and using my personal data to post jobs and manage applicants.'
+    ? 'I have read the Privacy Notice. I consent to VI Jobs collecting and using my personal data, including my type of visual disability, to match me with jobs and to share my profile with the employers I apply to.'
+    : 'I have read the Privacy Notice. I consent to VI Jobs collecting and using my personal data to post jobs and manage applicants.'
 }
 
 /** Saved on the user's account at registration: which text was agreed to, and when. */

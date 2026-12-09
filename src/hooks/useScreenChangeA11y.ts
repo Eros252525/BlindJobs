@@ -11,7 +11,7 @@ export function useScreenChangeA11y(screen: Screen, label?: string) {
   const lang = useLang()
   useEffect(() => {
     const name = label ?? (SCREEN_LABELS[screen] && t(SCREEN_LABELS[screen]!))
-    document.title = name ? `${name.replace(/\.$/, '')} — Blind Jobs` : 'Blind Jobs'
+    document.title = name ? `${name.replace(/\.$/, '')} — VI Jobs` : 'VI Jobs'
 
     // A new screen starts at its top. <main> is the scroll area from tablet width up
     // and outlives the screen inside it, so it would otherwise keep the old position.

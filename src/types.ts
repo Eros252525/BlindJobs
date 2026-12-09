@@ -1,6 +1,6 @@
 export type Role = 'applicant' | 'employer'
 
-// A signed-in account: an applicant, an employer, or the Blind Jobs admin who checks
+// A signed-in account: an applicant, an employer, or the VI Jobs admin who checks
 // verification requests (see lib/verification.ts). Admins never register.
 export type AccountRole = Role | 'admin'
 
@@ -43,9 +43,9 @@ export interface ApplicantProfile {
   // What the applicant asks an employer to arrange (choices in resume.ts)
   accommodations?: string[]
   updatedAt?: string
-  // Skills checks taken on Blind Jobs, best result per skill (see lib/skills/typing-check.ts)
+  // Skills checks taken on VI Jobs, best result per skill (see lib/skills/typing-check.ts)
   testedSkills?: TestedSkill[]
-  // Jobs hired for through Blind Jobs that the applicant chose to leave off their resume
+  // Jobs hired for through VI Jobs that the applicant chose to leave off their resume
   hiddenHires?: string[]
   // The applicant's own resume file, if they attached one; the file itself is resume_file:<userId>
   resumeFile?: ResumeFileInfo | null
@@ -132,10 +132,10 @@ export interface UnreadMessage extends Message { convId: string; jobTitle: strin
 /** A skills check result: the best try at one skill. Only `passed` ones show on the resume. */
 export interface TestedSkill { skill: string; wpm: number; accuracy: number; passed: boolean; at: string }
 
-/** A job the applicant was hired for through Blind Jobs: the employer moved the application to Hired. */
+/** A job the applicant was hired for through VI Jobs: the employer moved the application to Hired. */
 export interface Hire { jobId: string; jobTitle: string; company: string; hiredAt: string }
 
-/** What Blind Jobs itself vouches for on a resume. */
+/** What VI Jobs itself vouches for on a resume. */
 export interface ResumeProof { pwdVerified: boolean; hires: Hire[] }
 
 /** About an attached resume file (the file is stored apart, as it is large). */

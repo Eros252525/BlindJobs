@@ -100,7 +100,7 @@ async function findUser(input: string) {
 /** What the app shows as the signed-in user. */
 async function publicUser(user: any) {
   const signIn: string = user.email || user.username
-  if (user.role === 'admin') return { id: user.id, role: 'admin', email: signIn, name: 'Blind Jobs admin' }
+  if (user.role === 'admin') return { id: user.id, role: 'admin', email: signIn, name: 'VI Jobs admin' }
   if (user.role === 'applicant') {
     const p = await get(`applicant_profile:${user.id}`)
     return { id: user.id, role: user.role, email: signIn, name: (p && `${p.firstName || ''} ${p.lastName || ''}`.trim()) || signIn }

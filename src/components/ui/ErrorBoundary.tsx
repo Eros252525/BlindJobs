@@ -11,7 +11,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   static getDerivedStateFromError() { return { failed: true } }
 
-  componentDidCatch(error: unknown) { console.error('Blind Jobs screen crashed:', error) }
+  componentDidCatch(error: unknown) { console.error('VI Jobs screen crashed:', error) }
 
   render() {
     if (!this.state.failed) return this.props.children

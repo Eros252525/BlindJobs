@@ -20,7 +20,7 @@ const BADGE: Record<VerifyStatus, string> = {
 }
 
 /**
- * The Blind Jobs admin's page: every PWD ID photo sent for verification. The admin
+ * The VI Jobs admin's page: every PWD ID photo sent for verification. The admin
  * looks at the photo (the DOH PWD Registry is an optional extra check), then approves,
  * or rejects with a reason the applicant is told. The photo is deleted on review.
  */

@@ -104,7 +104,7 @@ export function ResumeImport({ userId, profile, skills, onApply }: {
     <section aria-labelledby="ri-title" className="mb-6 rounded-xl border-2 border-[#1a4fa0] bg-blue-50 p-4 sm:p-5">
       <h2 id="ri-title" className="text-lg font-bold text-gray-900">{t('Fill in from your resume file')}</h2>
       <p className="mt-1 text-sm text-gray-900">
-        {t('Have a resume already? Choose the file (PDF, Word or text, up to 5 MB). Blind Jobs reads it on this device and lists the skills, jobs and schooling it finds. You choose what to add.')}
+        {t('Have a resume already? Choose the file (PDF, Word or text, up to 5 MB). VI Jobs reads it on this device and lists the skills, jobs and schooling it finds. You choose what to add.')}
       </p>
 
       {(phase === 'idle' || phase === 'done') && (
@@ -127,7 +127,7 @@ export function ResumeImport({ userId, profile, skills, onApply }: {
           <p className="mt-1 text-sm text-gray-800">
             {items.length
               ? t('Untick anything that is wrong. Only ticked items are added to the form; nothing is saved until you choose Save resume.')
-              : t('Everything Blind Jobs could pick out is already on your profile, or the file has no headings such as Skills, Work Experience or Education.')}
+              : t('Everything VI Jobs could pick out is already on your profile, or the file has no headings such as Skills, Work Experience or Education.')}
           </p>
           <div className="mt-3 space-y-4">
             {groups.map(g => (

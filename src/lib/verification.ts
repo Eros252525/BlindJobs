@@ -1,4 +1,4 @@
-// Verification by the Blind Jobs admin: STOPPED on December 9, 2026. There is no admin
+// Verification by the VI Jobs admin: STOPPED on December 9, 2026. There is no admin
 // to check PWD IDs, so applicants now add a photo of their PWD ID to their profile, like
 // the resume file, and the employers they apply to see it (pwdIdFile in types.ts,
 // api/resume.ts). Nobody checks it.

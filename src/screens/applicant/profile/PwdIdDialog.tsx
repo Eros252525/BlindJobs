@@ -16,7 +16,7 @@ const ERROR_ID = 'pwd-error'
 /**
  * Upload a photo of the PWD ID, in a dialog in the middle of the screen. Optional. It is
  * kept on the profile like the resume file, and the employers the applicant applies to
- * can see it. Nobody at Blind Jobs checks it.
+ * can see it. Nobody at VI Jobs checks it.
  */
 export function PwdIdDialog({ userId, replacing, onSaved, onClose }: {
   userId: string

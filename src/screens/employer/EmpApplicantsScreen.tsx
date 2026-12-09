@@ -35,7 +35,7 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
   const [filter, setFilter] = useState('All Posted Jobs')
   const [jobs, setJobs] = useState<Job[]>([])
   const [modal, setModal] = useState<Applicant | null>(null)
-  // Jobs the open applicant was hired for through Blind Jobs (null while loading)
+  // Jobs the open applicant was hired for through VI Jobs (null while loading)
   const [hires, setHires] = useState<Hire[] | null>(null)
   // The open applicant's PWD ID photo: a data URL, 'loading', or null when there is none
   const [pwdPhoto, setPwdPhoto] = useState<string | null>(null)
@@ -337,9 +337,9 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                   {(!modal.profile?.username && modal.profile?.email) || 'Not shared. Reach this applicant in Messages or by phone.'}</span></div>
                 <div><span className="font-semibold">Disability:</span> <span className="text-gray-700">{modal.profile?.disabilityType || '—'}</span>{' '}
                   {modal.pwdVerified
-                    ? <span className="font-semibold text-green-800">(PWD ID verified by Blind Jobs)</span>
+                    ? <span className="font-semibold text-green-800">(PWD ID verified by VI Jobs)</span>
                     : <span className="text-gray-700">{modal.profile?.pwdIdFile ? '(PWD ID photo below)' : '(no PWD ID photo added)'}</span>}</div>
-                {/* Added by the applicant; Blind Jobs does not check it */}
+                {/* Added by the applicant; VI Jobs does not check it */}
                 {modal.profile?.pwdIdFile && (
                   <div className="sm:col-span-2">
                     <span className="font-semibold">PWD ID:</span>{' '}
@@ -364,13 +364,13 @@ export function EmpApplicantsScreen({ user, initialJobId }: { user: User; initia
                 <div className="sm:col-span-2"><span className="font-semibold">Experience:</span> <span className="text-gray-700">
                   {(modal.profile?.experience || []).filter(x => x.title).map(x => [x.title, x.company, yearsLabel(x.period)].filter(Boolean).join(', ')).join('; ') || 'None listed'}
                 </span></div>
-                {/* What Blind Jobs vouches for; everything else here is as the applicant wrote it */}
-                <div className="sm:col-span-2"><span className="font-semibold">Verified by Blind Jobs:</span>{' '}
+                {/* What VI Jobs vouches for; everything else here is as the applicant wrote it */}
+                <div className="sm:col-span-2"><span className="font-semibold">Verified by VI Jobs:</span>{' '}
                   {hires === null ? <span className="text-gray-700">checking…</span> : (() => {
                     const facts = [
                       modal.pwdVerified ? 'PWD ID verified' : '',
                       ...(modal.profile?.testedSkills || []).filter(r => r.passed).map(r => `${r.skill} tested: ${resultVars(r).wpm} words a minute, ${resultVars(r).pct}% accurate`),
-                      ...hires.map(h => `Hired as ${h.jobTitle}${h.company ? ` at ${h.company}` : ''} through Blind Jobs, ${formatDate(h.hiredAt)}`),
+                      ...hires.map(h => `Hired as ${h.jobTitle}${h.company ? ` at ${h.company}` : ''} through VI Jobs, ${formatDate(h.hiredAt)}`),
                     ].filter(Boolean)
                     return facts.length
                       ? <ul className="mt-1 space-y-0.5 text-green-800 font-semibold">{facts.map(f => <li key={f}>{f}</li>)}</ul>

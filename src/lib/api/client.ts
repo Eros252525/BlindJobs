@@ -1,4 +1,4 @@
-// The connection to Blind Jobs' server, and the ways everything else reads and writes data.
+// The connection to VI Jobs' server, and the ways everything else reads and writes data.
 // All data lives in one key → JSON table, but the browser never touches it: the public key
 // has no rights on the table. Every read and write goes to the blindjobs-email function
 // (supabase/functions/blindjobs-email/gateway.ts) with the token from signing in, and the
@@ -42,10 +42,10 @@ export async function callServer(action: string, body: Record<string, unknown> =
   const { data, error } = await supabase.functions.invoke(FUNCTION, { body: { action, session: token, ...body } })
   if (!error) return data
   const response: Response | undefined = (error as any).context instanceof Response ? (error as any).context : undefined
-  if (!response) throw new ServerError('Blind Jobs could not be reached. Check your internet connection and try again.')
+  if (!response) throw new ServerError('VI Jobs could not be reached. Check your internet connection and try again.')
   let answer: any = null
   try { answer = await response.json() } catch { /* not JSON */ }
-  throw new ServerError(answer?.error || 'Blind Jobs could not do that right now. Please try again in a minute.', answer?.code || '', response.status)
+  throw new ServerError(answer?.error || 'VI Jobs could not do that right now. Please try again in a minute.', answer?.code || '', response.status)
 }
 
 // ── reads and writes, sent in batches ────────────────────────────────────────
@@ -76,7 +76,7 @@ async function send(batch: typeof queue) {
     const { results } = await callServer('kv', { ops: batch.map(b => b.op) })
     batch.forEach((b, i) => {
       const r = results?.[i]
-      if (!r) return b.reject(new Error('No answer from Blind Jobs. Please try again.'))
+      if (!r) return b.reject(new Error('No answer from VI Jobs. Please try again.'))
       if (r.code === 'signed-out') window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
       if (r.error) b.reject(new ServerError(r.error, r.code))
       else b.resolve(r.value)

@@ -56,7 +56,7 @@ export function jobFit(job: Job, p: ApplicantProfile | null | undefined): JobFit
 
   // Skills: the share of the job's listed skills that the applicant has, with
   // common skills such as Typing counting a quarter as much (see skillWeight). A
-  // skill the applicant passed a Blind Jobs skills check for counts in full: it is
+  // skill the applicant passed a VI Jobs skills check for counts in full: it is
   // proved, not only listed, so for that job it weighs as much as any other skill.
   const wanted = jobSkillList(job)
   const tested = passedSkills(profile.testedSkills)
@@ -72,7 +72,7 @@ export function jobFit(job: Job, p: ApplicantProfile | null | undefined): JobFit
       reason: (hits.length
         ? `${hits.length} of ${wanted.length} required skills match: ${hits.join(', ')}.`
         : `None of the ${wanted.length} required skills are on the profile yet.`)
-        + (proved.length ? ` Tested on Blind Jobs: ${proved.join(', ')}.` : ''),
+        + (proved.length ? ` Tested on VI Jobs: ${proved.join(', ')}.` : ''),
       tip: lacking.length ? `Not on the profile: ${lacking.join(', ')}.` : undefined,
     })
   }

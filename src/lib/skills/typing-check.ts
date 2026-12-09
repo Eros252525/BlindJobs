@@ -1,4 +1,4 @@
-// The typing check: a skills check the applicant takes on Blind Jobs, whose result
+// The typing check: a skills check the applicant takes on VI Jobs, whose result
 // shows on their resume as "Tested" and counts more in the job-fit score.
 //
 // Fair to screen-reader users: the sentence can be listened to as often as wanted

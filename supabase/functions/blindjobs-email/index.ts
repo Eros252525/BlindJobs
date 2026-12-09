@@ -1,9 +1,9 @@
-// Blind Jobs email: proves a Gmail address is real with a 6-digit code, welcomes new
+// VI Jobs email: proves a Gmail address is real with a 6-digit code, welcomes new
 // accounts, and tells people by email when their account is signed in to.
 //
-// Runs on Supabase (Deno). It sends through a Gmail account made for Blind Jobs,
+// Runs on Supabase (Deno). It sends through a Gmail account made for VI Jobs,
 // using a Google "app password". Secrets, set once with `supabase secrets set`:
-//   GMAIL_USER          the Blind Jobs Gmail address that sends the emails
+//   GMAIL_USER          the VI Jobs Gmail address that sends the emails
 //   GMAIL_APP_PASSWORD  its 16-letter app password (not the normal password)
 //   CODE_SECRET         any long random text; codes are stored only as HMACs keyed by it
 //   SEMAPHORE_API_KEY   (optional) Semaphore SMS API key, for password-reset codes by text
@@ -118,13 +118,13 @@ async function sendCode(email: string) {
   await put(`email_code:${email}`, { mac: await seal(email, code), sentAt: Date.now(), expiresAt: Date.now() + CODE_MINUTES * 60_000, tries: 0 })
   const spaced = code.split('').join(' ')
   await unlessSent(`email_code:${email}`, () => mailer.sendMail({
-    from: `Blind Jobs <${FROM}>`, to: email,
-    subject: `Your Blind Jobs code is ${code}`,
-    text: `Your Blind Jobs code is ${spaced}.\n\nType it on the Blind Jobs page to confirm this is your Gmail address. It works for ${CODE_MINUTES} minutes.\n\nIf you did not ask for this, you can ignore this email.`,
+    from: `VI Jobs <${FROM}>`, to: email,
+    subject: `Your VI Jobs code is ${code}`,
+    text: `Your VI Jobs code is ${spaced}.\n\nType it on the VI Jobs page to confirm this is your Gmail address. It works for ${CODE_MINUTES} minutes.\n\nIf you did not ask for this, you can ignore this email.`,
     html: page([
-      'Your Blind Jobs code is:',
+      'Your VI Jobs code is:',
       `<strong style="font-size:32px;letter-spacing:8px">${code}</strong>`,
-      `Type it on the Blind Jobs page to confirm this is your Gmail address. It works for ${CODE_MINUTES} minutes.`,
+      `Type it on the VI Jobs page to confirm this is your Gmail address. It works for ${CODE_MINUTES} minutes.`,
       'If you did not ask for this, you can ignore this email.',
     ]),
   }))
@@ -179,11 +179,11 @@ async function loginAlert(userId: unknown, req: Request) {
   const when = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'full', timeStyle: 'short' })
   const device = describeDevice(req.headers.get('user-agent') || '')
   await mailer.sendMail({
-    from: `Blind Jobs <${FROM}>`, to: email,
-    subject: 'New sign-in to your Blind Jobs account',
-    text: `Your Blind Jobs account was just signed in to.\n\nWhen: ${when} (Philippine time)\nDevice: ${device}\n\nIf this was you, there is nothing to do.\nIf it was not you, reply to this email straight away so we can help you secure your account.`,
+    from: `VI Jobs <${FROM}>`, to: email,
+    subject: 'New sign-in to your VI Jobs account',
+    text: `Your VI Jobs account was just signed in to.\n\nWhen: ${when} (Philippine time)\nDevice: ${device}\n\nIf this was you, there is nothing to do.\nIf it was not you, reply to this email straight away so we can help you secure your account.`,
     html: page([
-      'Your Blind Jobs account was just signed in to.',
+      'Your VI Jobs account was just signed in to.',
       `<strong>When:</strong> ${when} (Philippine time)<br><strong>Device:</strong> ${device}`,
       'If this was you, there is nothing to do.',
       'If it was not you, reply to this email straight away so we can help you secure your account.',
@@ -203,11 +203,11 @@ async function welcome(userId: unknown) {
   const signIn = user.email || user.username
   const site = Deno.env.get('SITE_URL') || ''
   await mailer.sendMail({
-    from: `Blind Jobs <${FROM}>`, to: email,
-    subject: 'Welcome to Blind Jobs',
-    text: `Welcome to Blind Jobs. Your account is ready.\n\nYou sign in with: ${signIn}${site ? `\nSign in at: ${site}` : ''}\n\nCodes for a forgotten password, and an alert each time your account is signed in to, will be sent to this address.\n\nIf you did not make this account, reply to this email and we will help.`,
+    from: `VI Jobs <${FROM}>`, to: email,
+    subject: 'Welcome to VI Jobs',
+    text: `Welcome to VI Jobs. Your account is ready.\n\nYou sign in with: ${signIn}${site ? `\nSign in at: ${site}` : ''}\n\nCodes for a forgotten password, and an alert each time your account is signed in to, will be sent to this address.\n\nIf you did not make this account, reply to this email and we will help.`,
     html: page([
-      'Welcome to Blind Jobs. Your account is ready.',
+      'Welcome to VI Jobs. Your account is ready.',
       `<strong>You sign in with:</strong> ${signIn}${site ? `<br><strong>Sign in at:</strong> <a href="${site}">${site}</a>` : ''}`,
       'Codes for a forgotten password, and an alert each time your account is signed in to, will be sent to this address.',
       'If you did not make this account, reply to this email and we will help.',
@@ -288,7 +288,7 @@ async function sendSms(mobile: string, message: string) {
 async function sendReset(body: Record<string, unknown>) {
   const channel = body.channel === 'sms' ? 'sms' : 'email'
   // Said before any lookup, so it tells nothing about the account
-  if (channel === 'sms' && !SMS_KEY) throw new Refusal('Codes by text message are not set up yet. Choose email, or ask Blind Jobs for help.', 503)
+  if (channel === 'sms' && !SMS_KEY) throw new Refusal('Codes by text message are not set up yet. Choose email, or ask VI Jobs for help.', 503)
   const account = await findAccount(body.role, body.login)
   if (!account) return
   const { user, profile } = account
@@ -311,13 +311,13 @@ async function sendReset(body: Record<string, unknown>) {
   await put(key, { mac: await seal(user.id, code), sentAt: Date.now(), expiresAt: Date.now() + CODE_MINUTES * 60_000, tries: 0 })
   const spaced = code.split('').join(' ')
   await unlessSent(key, () => channel === 'sms'
-    ? sendSms(to, `Blind Jobs: your code to reset your password is ${spaced}. It works for ${CODE_MINUTES} minutes. Do not share it with anyone.`)
+    ? sendSms(to, `VI Jobs: your code to reset your password is ${spaced}. It works for ${CODE_MINUTES} minutes. Do not share it with anyone.`)
     : mailer.sendMail({
-      from: `Blind Jobs <${FROM}>`, to,
-      subject: `Your Blind Jobs password reset code is ${code}`,
-      text: `Your code to reset your Blind Jobs password is ${spaced}.\n\nIt works for ${CODE_MINUTES} minutes. Do not share it with anyone.\n\nIf you did not ask for this, you can ignore this email: your password has not changed.`,
+      from: `VI Jobs <${FROM}>`, to,
+      subject: `Your VI Jobs password reset code is ${code}`,
+      text: `Your code to reset your VI Jobs password is ${spaced}.\n\nIt works for ${CODE_MINUTES} minutes. Do not share it with anyone.\n\nIf you did not ask for this, you can ignore this email: your password has not changed.`,
       html: page([
-        'Your code to reset your Blind Jobs password is:',
+        'Your code to reset your VI Jobs password is:',
         `<strong style="font-size:32px;letter-spacing:8px">${code}</strong>`,
         `It works for ${CODE_MINUTES} minutes. Do not share it with anyone.`,
         'If you did not ask for this, you can ignore this email: your password has not changed.',
@@ -352,7 +352,7 @@ async function resetPassword(body: Record<string, unknown>) {
 // ── Sign in with Google ───────────────────────────────────────────────────────
 // Google's button gives the browser an ID token saying which Gmail the person proved
 // they own. Google itself checks the token here (signature, expiry); then it must be
-// meant for Blind Jobs (aud) and the address confirmed. With no account yet, the Gmail
+// meant for VI Jobs (aud) and the address confirmed. With no account yet, the Gmail
 // is marked proved, as a typed-back code would, and the person goes on to register
 // without a code or a password; consent and the profile are still asked there.
 
@@ -374,8 +374,8 @@ async function googleSignIn(credential: unknown, req: Request) {
   const user = await accountByEmail(email, false)
   // The person proved they own this address, so saying no account uses it reveals nothing
   if (!user) {
-    // Blind Jobs accounts use Gmail only (the codes and alerts are sent to Gmail)
-    if (!/@gmail\.com$/.test(email)) throw new Refusal(`No Blind Jobs account uses ${email}, and new accounts need a Gmail address. Choose a Gmail account in Google.`, 404)
+    // VI Jobs accounts use Gmail only (the codes and alerts are sent to Gmail)
+    if (!/@gmail\.com$/.test(email)) throw new Refusal(`No VI Jobs account uses ${email}, and new accounts need a Gmail address. Choose a Gmail account in Google.`, 404)
     await put(`email_verified:${email}`, { verifiedAt: new Date().toISOString(), by: 'google' })
     return { newAccount: { email, firstName: String(claims.given_name || ''), lastName: String(claims.family_name || '') } }
   }
@@ -418,6 +418,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof Refusal) return reply({ error: e.message, code: e.code }, e.status)
     console.error(e)
-    return reply({ error: 'Blind Jobs could not do that right now. Please try again in a minute.' }, 500)
+    return reply({ error: 'VI Jobs could not do that right now. Please try again in a minute.' }, 500)
   }
 })

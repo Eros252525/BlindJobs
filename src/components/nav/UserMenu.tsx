@@ -52,7 +52,7 @@ export function UserMenu({ user, onNavigate, items }: {
             <button data-speak={t('Terms and Conditions')} onClick={() => { setOpen(false); openLegal('terms') }} className="nav-menu-item">
               Terms and Conditions
             </button>
-            <button data-speak={t('Accessibility: the WCAG guidelines Blind Jobs follows')} onClick={() => { setOpen(false); openLegal('accessibility') }} className="nav-menu-item">
+            <button data-speak={t('Accessibility: the WCAG guidelines VI Jobs follows')} onClick={() => { setOpen(false); openLegal('accessibility') }} className="nav-menu-item">
               Accessibility
             </button>
           </div>

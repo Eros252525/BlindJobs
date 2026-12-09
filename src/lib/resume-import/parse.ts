@@ -1,4 +1,4 @@
-// Picks out what Blind Jobs can use from the text of a resume: skills, assistive
+// Picks out what VI Jobs can use from the text of a resume: skills, assistive
 // technology, languages, education, school, past jobs, trainings, a summary, and a
 // mobile number. Nothing is saved from here: the applicant sees every item, unticks
 // what is wrong, and only then is it added to their profile form (ResumeImport.tsx).

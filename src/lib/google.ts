@@ -3,7 +3,7 @@
 // Google and signs in to the account using it (see signInWithGoogle in api/email.ts).
 
 /**
- * The OAuth Client ID of the "Blind Jobs" web client in Google Cloud (APIs & Services →
+ * The OAuth Client ID of the "VI Jobs" web client in Google Cloud (APIs & Services →
  * Credentials). Not a secret. The email function needs the same value as its
  * GOOGLE_CLIENT_ID secret. While empty, the button is not shown.
  */

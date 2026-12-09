@@ -1,4 +1,4 @@
-// The Accessibility statement: the WCAG 2.2 success criteria Blind Jobs follows,
+// The Accessibility statement: the WCAG 2.2 success criteria VI Jobs follows,
 // each with W3C's own wording and how the app meets it. Shown in the same dialog
 // as the Privacy Notice and Terms (LegalDialog), opened with openLegal('accessibility').
 //
@@ -7,7 +7,7 @@
 // opening of a success criterion, ending in "…" where W3C's text goes on (usually
 // to a list of exceptions). Never reword inside the quotation marks.
 //
-// Keep the "Blind Jobs:" lines true. When a change stops meeting a criterion,
+// Keep the "VI Jobs:" lines true. When a change stops meeting a criterion,
 // change the line, or say so under "What is not done yet".
 import type { LegalDoc } from './legal'
 
@@ -15,14 +15,14 @@ const WCAG = 'https://www.w3.org/TR/WCAG22/'
 
 /** One criterion as a list item: number, title and level, W3C's words, then ours. */
 const sc = (num: string, title: string, level: 'A' | 'AA', wcag: string, ours: string) =>
-  `${num} ${title} (Level ${level}). WCAG: “${wcag}” Blind Jobs: ${ours}`
+  `${num} ${title} (Level ${level}). WCAG: “${wcag}” VI Jobs: ${ours}`
 
 export const ACCESSIBILITY: LegalDoc = {
   id: 'accessibility',
   title: 'Accessibility',
   version: '1.1',
   effective: 'October 30, 2026',
-  summary: 'Blind Jobs is built for people who are blind or have low vision. We follow the Web Content Accessibility Guidelines (WCAG) 2.2 from the W3C, at Level AA. Below, each guideline we follow is given in W3C\'s own words, with how Blind Jobs meets it.',
+  summary: 'VI Jobs is built for people who are blind or have low vision. We follow the Web Content Accessibility Guidelines (WCAG) 2.2 from the W3C, at Level AA. Below, each guideline we follow is given in W3C\'s own words, with how VI Jobs meets it.',
   sections: [
     {
       heading: 'The standard we follow',
@@ -110,13 +110,13 @@ export const ACCESSIBILITY: LegalDoc = {
       items: [
         'A built-in screen reader that reads the page aloud, for people without their own (press F2).',
         'Display settings: text size, easy-to-read fonts, dark and two high-contrast themes, and heavier text.',
-        'Braille shown beside the Blind Jobs name on the welcome and sign-in screens.',
+        'Braille shown beside the VI Jobs name on the welcome and sign-in screens.',
       ],
     },
     {
       heading: 'What is not done yet',
       body: [
-        'Blind Jobs has not yet been checked by an independent accessibility auditor, and not every page has been tested with every screen reader. Where a page falls short of what is written here, we treat it as a fault to fix.',
+        'VI Jobs has not yet been checked by an independent accessibility auditor, and not every page has been tested with every screen reader. Where a page falls short of what is written here, we treat it as a fault to fix.',
       ],
     },
     {

@@ -25,9 +25,9 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
   onDownloadFile: () => void; onRemoveFile: () => void
   /** Shown above the resume, e.g. "Confirm your Gmail address". */
   top?: ReactNode
-  /** What Blind Jobs vouches for: PWD ID verified, and the hires shown on the resume. */
+  /** What VI Jobs vouches for: PWD ID verified, and the hires shown on the resume. */
   proof: ResumeProof
-  /** Every job hired for through Blind Jobs, shown or not, so each can be hidden or shown again. */
+  /** Every job hired for through VI Jobs, shown or not, so each can be hidden or shown again. */
   allHires: Hire[]
   onToggleHire: (jobId: string) => void
 }) {
@@ -111,7 +111,7 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
                       <p className={`text-sm font-semibold ${hidden.has(h.jobId) ? 'text-gray-700' : 'text-green-800'}`}>
                         {hidden.has(h.jobId)
                           ? t('Hidden from your resume. Employers do not see it.')
-                          : <>{t('Verified: hired through Blind Jobs')}</>}
+                          : <>{t('Verified: hired through VI Jobs')}</>}
                       </p>
                       <button type="button" onClick={() => onToggleHire(h.jobId)}
                         className="mt-1 min-h-11 text-sm font-semibold text-[#1a4fa0] underline">
@@ -157,7 +157,7 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
           </div>
 
           <div className="space-y-7 min-w-0 bg-gray-50 rounded-xl border border-gray-200 p-5 self-start w-full">
-            <ResumeSection id="pf-v-verified" title={t('Verified by Blind Jobs')}>
+            <ResumeSection id="pf-v-verified" title={t('Verified by VI Jobs')}>
               {proof.pwdVerified || tested.length || proof.hires.length ? (
                 <ul className="space-y-2 text-sm text-gray-900">
                   {proof.pwdVerified && <li>{t('PWD ID verified')}</li>}
@@ -165,7 +165,7 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
                     <li key={r.skill}>
                       {t('{skill} tested: {result}', { skill: t(r.skill), result: t('{wpm} words a minute, {pct}% accurate', resultVars(r)) })}</li>
                   ))}
-                  {proof.hires.length > 0 && <li>{t('Hired through Blind Jobs: {n}', { n: proof.hires.length })}</li>}
+                  {proof.hires.length > 0 && <li>{t('Hired through VI Jobs: {n}', { n: proof.hires.length })}</li>}
                 </ul>
               ) : <Empty>{t('Nothing yet. Take the typing check above. Everything else on your resume is what you wrote.')}</Empty>}
             </ResumeSection>

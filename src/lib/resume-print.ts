@@ -1,7 +1,7 @@
 // The printable resume: one plain page the applicant (or an employer they applied
 // to) can print or save as a PDF with the browser's Print. Real headings, lists and
 // a language set, so a PDF saved from it reads well with a screen reader too.
-// What Blind Jobs vouches for (PWD ID verified, hired through Blind Jobs, tested
+// What VI Jobs vouches for (PWD ID verified, hired through VI Jobs, tested
 // skills) is marked as such; everything else is what the applicant wrote.
 import { formatDate } from '@/lib/format'
 import { formatMobile } from '@/lib/phone'
@@ -23,9 +23,9 @@ export function resumeHtml(p: ApplicantProfile, proof: ResumeProof, tr: Tr, lang
   const section = (title: string, body: string) => `<section><h2>${esc(title)}</h2>${body}</section>`
   const contact = [p.email, formatMobile(p.mobile), p.location].filter(Boolean).map(esc).join(' · ')
   const verifiedItems = [
-    proof.pwdVerified ? tr('PWD ID verified by Blind Jobs') : '',
-    ...tested.map(r => tr('{skill}: {result} (tested on Blind Jobs, {date})', { skill: tr(r.skill), result: tr('{wpm} words a minute, {pct}% accurate', resultVars(r)), date: formatDate(r.at) })),
-    ...proof.hires.map(h => tr('Hired as {job} at {company} through Blind Jobs ({date})', { job: h.jobTitle, company: h.company, date: formatDate(h.hiredAt) })),
+    proof.pwdVerified ? tr('PWD ID verified by VI Jobs') : '',
+    ...tested.map(r => tr('{skill}: {result} (tested on VI Jobs, {date})', { skill: tr(r.skill), result: tr('{wpm} words a minute, {pct}% accurate', resultVars(r)), date: formatDate(r.at) })),
+    ...proof.hires.map(h => tr('Hired as {job} at {company} through VI Jobs ({date})', { job: h.jobTitle, company: h.company, date: formatDate(h.hiredAt) })),
   ].filter(Boolean)
 
   return `<!doctype html>
@@ -53,11 +53,11 @@ export function resumeHtml(p: ApplicantProfile, proof: ResumeProof, tr: Tr, lang
   ${p.disabilityType ? `<p class="sub">${esc(tr(p.disabilityType))}${(p.workSetup || []).length ? ` · ${esc((p.workSetup || []).map(w => tr(w)).join(` ${tr('or')} `))}` : ''}</p>` : ''}
 </header>
 <main>
-${verifiedItems.length ? `<section class="verified"><h2>${esc(tr('Verified by Blind Jobs'))}</h2><ul>${verifiedItems.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>` : ''}
+${verifiedItems.length ? `<section class="verified"><h2>${esc(tr('Verified by VI Jobs'))}</h2><ul>${verifiedItems.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>` : ''}
 ${p.about?.trim() ? section(tr('About me'), `<p>${esc(p.about).replace(/\n/g, '<br>')}</p>`) : ''}
 ${section(tr('Skills'), list((p.skills || []).map(s => tr(s))))}
 ${section(tr('Work experience'), experience.length || proof.hires.length
-    ? [...proof.hires.map(h => `<p class="job"><strong>${esc(h.jobTitle)}</strong>${esc([h.company, tr('hired through Blind Jobs, {date}', { date: formatDate(h.hiredAt) })].filter(Boolean).join(' · '))}</p>`),
+    ? [...proof.hires.map(h => `<p class="job"><strong>${esc(h.jobTitle)}</strong>${esc([h.company, tr('hired through VI Jobs, {date}', { date: formatDate(h.hiredAt) })].filter(Boolean).join(' · '))}</p>`),
       ...experience.map(x => `<p class="job"><strong>${esc(x.title || '')}</strong>${esc([x.company, yearsLabel(x.period)].filter(Boolean).join(' · '))}</p>`)].join('')
     : `<p class="none">${esc(tr('No work experience added.'))}</p>`)}
 ${section(tr('Education and training'), list([[p.educationLevel && tr(p.educationLevel), p.school].filter(Boolean).join(', '), ...trainings].filter(Boolean) as string[]))}
@@ -65,7 +65,7 @@ ${section(tr('Assistive technology'), list(p.assistiveTech || []))}
 ${(p.languages || []).length ? section(tr('Languages'), list((p.languages || []).map(l => tr(l)))) : ''}
 ${(p.accommodations || []).length ? section(tr('Accommodations I would ask for'), list((p.accommodations || []).map(a => tr(a)))) : ''}
 </main>
-<footer>${esc(tr('Made with Blind Jobs on {date}. Items under "Verified by Blind Jobs" were checked by Blind Jobs; the rest was written by the applicant.', { date: formatDate(new Date().toISOString()) }))}</footer>
+<footer>${esc(tr('Made with VI Jobs on {date}. Items under "Verified by VI Jobs" were checked by VI Jobs; the rest was written by the applicant.', { date: formatDate(new Date().toISOString()) }))}</footer>
 </body></html>`
 }
 

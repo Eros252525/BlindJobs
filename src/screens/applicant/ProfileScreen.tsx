@@ -81,7 +81,7 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
   const saved = useRef<{ profile: P; skills: string[] }>({ profile: {}, skills: [] })
   // element to focus after the next render (mode switch, added/removed experience)
   const pendingFocus = useRef<string | null>(null)
-  // What Blind Jobs vouches for on the resume: PWD ID verified, and jobs hired for here
+  // What VI Jobs vouches for on the resume: PWD ID verified, and jobs hired for here
   const [pwdVerified, setPwdVerified] = useState(false)
   const [hires, setHires] = useState<Hire[]>([])
   // The "Upload PWD ID" dialog; Home's reminder opens the page with it open

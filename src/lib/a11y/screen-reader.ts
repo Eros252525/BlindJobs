@@ -14,7 +14,9 @@ const synth = window.speechSynthesis
 // Every line is spoken in the page's language, so a Filipino voice is used when the
 // device has one; without one the browser reads Filipino with its default voice.
 function utter(text: string) {
-  const utt = new SpeechSynthesisUtterance(text)
+  // "VI" alone is read as the number six by some voices; spelled with dots it is
+  // read as the letters V, I
+  const utt = new SpeechSynthesisUtterance(text.replace(/\bVI Jobs\b/g, 'V.I. Jobs'))
   utt.lang = speechLang()
   return utt
 }
@@ -448,7 +450,7 @@ export function init(cb: (v: boolean) => void) {
   cb(enabled)
   // People who already use NVDA, JAWS or TalkBack would hear two voices at once, so
   // the first thing said is how to mute this one (2 works straight away)
-  const start = enabled ? window.setTimeout(() => readScreen(t('Welcome to Blind Jobs. If you already use your own screen reader, such as NVDA or TalkBack, press 2 now to mute this one.')), 1000) : 0
+  const start = enabled ? window.setTimeout(() => readScreen(t('Welcome to VI Jobs. If you already use your own screen reader, such as NVDA or TalkBack, press 2 now to mute this one.')), 1000) : 0
 
   return () => {
     window.clearTimeout(start)

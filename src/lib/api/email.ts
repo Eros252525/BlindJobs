@@ -13,11 +13,11 @@ async function call(action: string, body: Record<string, unknown>, offline?: str
   const response: Response | undefined = (error as any).context instanceof Response ? (error as any).context : undefined
   // Supabase's own answer when the function was never deployed (see README, "Email")
   if (response?.status === 404 && !(await response.clone().json().catch(() => null))?.error) {
-    throw new Error(t('Blind Jobs cannot send codes yet: this service has not been set up. Please try again later, or ask Blind Jobs for help.'))
+    throw new Error(t('VI Jobs cannot send codes yet: this service has not been set up. Please try again later, or ask VI Jobs for help.'))
   }
   // No answer at all: offline, or the service is not set up (an undeployed function also
   // fails this way in the browser), so the message names both instead of blaming the connection
-  if (!response) throw new Error(offline || t('Blind Jobs could not send the code. Check your internet connection and try again. If it keeps happening, this service may not be set up yet: please ask Blind Jobs for help.'))
+  if (!response) throw new Error(offline || t('VI Jobs could not send the code. Check your internet connection and try again. If it keeps happening, this service may not be set up yet: please ask VI Jobs for help.'))
   // The function answers refusals with { error: "words to show the user" }
   let message = ''
   try { message = (await response.json())?.error ?? '' } catch { /* not JSON */ }
@@ -77,7 +77,7 @@ export async function resetPassword(email: string, code: string, password: strin
  */
 export async function signInWithGoogle(credential: string): Promise<{ user: User } | { newAccount: Omit<GoogleSignUp, 'role'> }> {
   const data = await call('google-sign-in', { credential },
-    t('Could not reach Blind Jobs to finish signing in with Google. Check your internet connection and try again.'))
+    t('Could not reach VI Jobs to finish signing in with Google. Check your internet connection and try again.'))
   if (data.newAccount) return { newAccount: data.newAccount }
   setSessionToken(data.token)
   return { user: data.user }

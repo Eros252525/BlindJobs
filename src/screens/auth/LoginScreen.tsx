@@ -150,7 +150,7 @@ export function LoginScreen({ onLogin, onNavigate, onGoogleSignUp, welcome }: {
       )}
 
       <p className="text-center text-gray-700 mt-6 pt-5 border-t border-gray-200">
-        {t('New to Blind Jobs?')}{' '}
+        {t('New to VI Jobs?')}{' '}
         <button type="button" className="auth-link"
           onClick={() => onNavigate(role === 'employer' ? 'register-employer' : 'register-applicant')}>
           {role === 'employer' ? t('Create an employer account') : t('Create an applicant account')}
