@@ -9,7 +9,8 @@ import { BRAILLE_DOTS } from '@/lib/a11y/braille'
 
 const CELLS = 12
 
-// Approximates the speech for the focused element: name, role, state.
+// Approximates the speech for the focused element: name, role, state. Headings show
+// their words only, without "heading level 1" (thesis panel, December 10, 2026).
 function describe(el: Element | null): string {
   if (!(el instanceof HTMLElement) || el === document.body) return ''
   if (el.dataset.speak) return el.dataset.speak
@@ -23,7 +24,6 @@ function describe(el: Element | null): string {
     : tag === 'SELECT' ? 'combo box'
     : tag === 'TEXTAREA' ? 'edit, multi line'
     : tag === 'INPUT' ? (input.type === 'checkbox' ? 'check box' : input.type === 'password' ? 'edit, protected' : 'edit')
-    : /^H[1-6]$/.test(tag) ? `heading level ${tag[1]}`
     : ''
   const state =
     el.getAttribute('aria-pressed') === 'true' ? 'pressed'
@@ -39,7 +39,7 @@ let nextLine = 0
 export function AuthShowcase({ heading }: { heading: string }) {
   const [lines, setLines] = useState<Line[]>(() => [
     { id: nextLine++, text: 'VI Jobs, web page' },
-    { id: nextLine++, text: `${heading}, heading level 1` },
+    { id: nextLine++, text: heading },
   ])
 
   useEffect(() => {

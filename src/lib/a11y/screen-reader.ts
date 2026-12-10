@@ -340,7 +340,7 @@ function describeName(el: HTMLElement): string {
   if (tag === 'button' || role === 'button') return `Button: ${text || labelText || 'Button'}`
   if (tag === 'a') return `Link: ${text || labelText}`
   if (tag === 'summary') return `${text}, ${(el.parentElement as HTMLDetailsElement | null)?.open ? 'expanded' : 'collapsed'}. Press Enter to ${(el.parentElement as HTMLDetailsElement | null)?.open ? 'close' : 'open'}.`
-  if (/^h[1-6]$/.test(tag)) return `Heading: ${text}`
+  if (/^h[1-6]$/.test(tag)) return text // words only, no "Heading" (thesis panel, December 10, 2026)
   if (tag === 'nav') return 'Navigation menu'
   if (labelText) return `${labelText}: ${text}`
   return text
