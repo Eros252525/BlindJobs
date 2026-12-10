@@ -11,6 +11,13 @@ function `blindjobs-email`, the saved-settings keys `blindjobs.*` (renaming woul
 everyone's language and reader choice), and the sending Gmail address. The built-in
 reader says the name as "V.I. Jobs", so no voice reads "VI" as the number six.
 
+The site's address moves from `blind-jobs.vercel.app` to `vi-jobs.vercel.app`. That is
+set in Vercel, not in this code (the app builds every link from the address it is opened
+at). Moving it takes four steps outside the repo: in Vercel, rename the project and add
+`vi-jobs.vercel.app` under Domains, sending the old address there with a redirect; add the
+new address under Authorized JavaScript origins of the Google OAuth client, or the Google
+button stops working; and set the email function's `SITE_URL` secret to the new address.
+
 ## Run it
 
 ```bash
@@ -330,7 +337,7 @@ account this way. After changing this, redeploy the function
 (`supabase functions deploy blindjobs-email`).
 
 Setup: in Google Cloud, APIs & Services → Credentials, make an OAuth client ID of type
-"Web application" with the site's addresses (e.g. `https://blind-jobs.vercel.app`,
+"Web application" with the site's addresses (e.g. `https://vi-jobs.vercel.app`,
 `http://localhost:8443`) under Authorized JavaScript origins. Put its Client ID in
 `src/lib/google.ts` and set it as the `GOOGLE_CLIENT_ID` secret of the email function.
 While `src/lib/google.ts` has none, the button is not shown.

@@ -30,7 +30,7 @@ export function EmpReportsScreen({ user, onOpenJob }: { user: User; onOpenJob: (
   }, [user.id, reload])
 
   const { perJob, overall } = hiringReports(jobs, applicants)
-  const download = () => downloadFile(`blind-jobs-applicants-${new Date().toISOString().slice(0, 10)}.csv`, applicantsCsv(applicants), 'text/csv;charset=utf-8')
+  const download = () => downloadFile(`vi-jobs-applicants-${new Date().toISOString().slice(0, 10)}.csv`, applicantsCsv(applicants), 'text/csv;charset=utf-8')
 
   const tiles: { label: string; value: string; sub: string }[] = [
     { label: 'Applications', value: String(overall.total), sub: `to ${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}` },
