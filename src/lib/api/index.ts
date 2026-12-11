@@ -12,7 +12,8 @@ import { getNotifications, markNotificationsRead } from './notifications'
 import { getVerification, getPwdPhoto, getVerificationQueue, reviewVerification } from './verification'
 import { getHires, getResumeProof, saveSkillCheck, setHireHidden, saveResumeFile, removeResumeFile, downloadResumeFile, savePwdIdPhoto, removePwdIdPhoto, getPwdIdPhoto } from './resume'
 import { scheduleInterview, cancelInterview, replyToInterview, getMyInterviews, saveReview, getTemplates, saveTemplates, messageApplicant } from './ats'
-import { getConversations, createConversation, getMessages, getMessagesFor, deleteMessageForEveryone, deleteMessagesForMe, deleteConversationsForMe, sendMessage, getUnreadMessages, getInbox, getDeletedConversationJobIds, setConversationsPinned, markAllConversationsRead, markConversationRead } from './messages'
+import { getConversations, createConversation, getMessages, getMessagesFor, deleteMessageForEveryone, deleteMessagesForMe, deleteConversationsForMe, sendMessage, getUnreadMessages, getInbox, getDeletedConversationJobIds, setConversationsPinned, markAllConversationsRead, markConversationRead, prepareMessageFile, getMessageFile, downloadMessageFile } from './messages'
+export { MESSAGE_FILE_TYPES, MessageFileError, messagePreview, type PreparedFile } from './messages'
 
 export { hasSession, SIGNED_OUT_EVENT, logout, emailAvailable, usernameAvailable, register, login, sendEmailCode, verifyEmailCode, sendResetCode, resetPassword, clearEmailVerified, sendWelcome, signInWithGoogle, getProfile, updateProfile, deleteOldHealthAnswers, getJobs, postJob, updateJob, getEmployerJobs, updateJobStatus, deleteJob, applyToJob, getAppliedJobs, getMyApplications, getApplicationStage, getEmployerApplicants, updateStage, getNotifications, markNotificationsRead, getConversations, createConversation, getMessages, getMessagesFor, deleteMessageForEveryone, deleteMessagesForMe, deleteConversationsForMe, sendMessage, getUnreadMessages, getInbox, getDeletedConversationJobIds, setConversationsPinned, markAllConversationsRead, markConversationRead }
 
@@ -25,6 +26,7 @@ export const api = {
   getConversations, createConversation, getMessages, sendMessage,
   getUnreadMessages, markConversationRead, markAllConversationsRead, getInbox, setConversationsPinned, getMyApplications,
   getMessagesFor, deleteMessageForEveryone, deleteMessagesForMe, deleteConversationsForMe, getDeletedConversationJobIds,
+  prepareMessageFile, getMessageFile, downloadMessageFile,
   getNotifications, markNotificationsRead,
   scheduleInterview, cancelInterview, replyToInterview, getMyInterviews, saveReview, getTemplates, saveTemplates, messageApplicant,
   getVerification, getPwdPhoto, getVerificationQueue, reviewVerification,

@@ -11,7 +11,7 @@
 //   the employer     of job a: its applications, interviews, notes; the applicants who
 //                    applied to any of their jobs: profile, resume file, hires, PWD ID status
 //   the applicant b  their application, interview and reply on job a
-//   members          of conversation a: it and its messages
+//   members          of conversation a: it, its messages and the files sent with them
 //   the admin        PWD ID requests in full, their photos, and the decisions on them
 //                    (a photo is deleted when the admin decides)
 //   nobody           accounts (user:*), codes, sessions, marks the email function keeps
@@ -23,6 +23,8 @@ const MAX_OPS = 60
 const MAX_VALUE = 200_000
 const MAX_FILE = 3_000_000 // a 2 MB file as a data URL
 const MAX_PHOTO = 1_500_000 // a PWD ID photo, shrunk in the browser first (src/lib/image.ts)
+// What may be sent with a message: a photo, or a PDF, Word or text document (src/lib/api/messages.ts)
+const MESSAGE_FILE = /^data:(image\/(jpeg|png|webp)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain);base64,/
 
 /** Told about each new message once it is saved (index.ts emails a copy to the other person). */
 export type OnNewMessage = (convId: string, message: any) => void
@@ -111,7 +113,7 @@ async function readable(ctx: Ctx, key: string, value: any): Promise<any> {
       return { ...value, applications: (value.applications || []).filter((x: any) => x?.applicantId === me(ctx)) }
     case 'interview': case 'interview_reply': return b === me(ctx) || await ownsJob(ctx, a) ? value : null
     case 'ats_review': return await ownsJob(ctx, a) ? value : null
-    case 'conversation': case 'message': case 'messages': return await inConversation(ctx, a) ? value : null
+    case 'conversation': case 'message': case 'messages': case 'message_file': return await inConversation(ctx, a) ? value : null
     // Employers and others see whether a PWD ID is verified, never the number or the reason
     case 'verify_request':
       return self || isAdmin(ctx) ? value : { userId: value.userId, role: value.role, submittedAt: value.submittedAt }
@@ -200,6 +202,15 @@ async function writable(ctx: Ctx, key: string, value: any): Promise<any> {
       // A new message is dated by the server's clock; an edited one keeps its date
       return { ...value, senderId: me(ctx), sentAt: before ? before.sentAt : new Date().toISOString() }
     }
+    case 'message_file': {
+      // A photo or document sent with message b of conversation a, saved just before the
+      // message. Never replaced; only its sender removes it (delete for everyone).
+      if (!(await inConversation(ctx, a))) refuse()
+      const before = await existing()
+      if (deleting) { if (!before || before.senderId !== me(ctx)) refuse(); return value }
+      if (before || !MESSAGE_FILE.test(String(value?.dataUrl || ''))) refuse()
+      return { name: String(value.name || 'file').slice(0, 200), type: String(value.type || ''), size: Number(value.size) || 0, dataUrl: value.dataUrl, senderId: me(ctx) }
+    }
     case 'notification':
       // Anyone signed in may tell someone something; nobody may change or remove a notice
       if (deleting || (await existing())) refuse(); return { ...value, createdAt: new Date().toISOString() }
@@ -253,7 +264,7 @@ async function runOp(ctx: Ctx, o: Op): Promise<unknown> {
   if (o.op === 'delete' && key.startsWith('email_verified:')) return null
   if (o.op === 'set') {
     const size = JSON.stringify(o.value ?? null).length
-    const limit = key.startsWith('resume_file:') ? MAX_FILE : key.startsWith('verify_photo:') || key.startsWith('pwd_id_file:') ? MAX_PHOTO : MAX_VALUE
+    const limit = key.startsWith('resume_file:') || key.startsWith('message_file:') ? MAX_FILE : key.startsWith('verify_photo:') || key.startsWith('pwd_id_file:') ? MAX_PHOTO : MAX_VALUE
     if (size > limit) throw new Refusal('That is too large to save.', 413)
     if (o.value === undefined || o.value === null) throw new Refusal('Nothing to save.')
   }
@@ -263,7 +274,7 @@ async function runOp(ctx: Ctx, o: Op): Promise<unknown> {
   if (o.op === 'delete') await drop(key)
   else await put(key, value)
   ctx.memo.delete(`row ${key}`)
-  if (newMessage && !value.deleted && String(value.text || '').trim()) ctx.onNewMessage?.(key.split(':')[1], value)
+  if (newMessage && !value.deleted && (String(value.text || '').trim() || value.file)) ctx.onNewMessage?.(key.split(':')[1], value)
   return null
 }
 
@@ -280,7 +291,7 @@ async function prefetch(ctx: Ctx, ops: Op[]) {
     const [kind, a = ''] = key.split(':')
     if (!ID.test(a)) return
     if (['application', 'interview', 'interview_reply', 'ats_review', 'job_applications'].includes(kind)) keys.add(`job:${a}`)
-    if (['conversation', 'message', 'messages'].includes(kind) && ctx.s) {
+    if (['conversation', 'message', 'messages', 'message_file'].includes(kind) && ctx.s) {
       keys.add(`conversation:${a}`); keys.add(`conversation_member:${me(ctx)}:${a}`); keys.add(`conversations:user:${me(ctx)}`)
     }
   }

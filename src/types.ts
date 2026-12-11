@@ -125,7 +125,10 @@ export type NotificationType = 'stage' | 'job' | 'application' | 'interview' | '
 export interface AppNotification { id: string; type: NotificationType; jobId: string; stage?: string; text: string; createdAt: string; read: boolean }
 
 // `deleted`: the sender removed it for everyone; the text is gone and only the fact remains
-export interface Message { id: string; senderId: string; senderName: string; text: string; sentAt: string; deleted?: boolean }
+export interface Message { id: string; senderId: string; senderName: string; text: string; sentAt: string; deleted?: boolean; file?: MessageFileInfo | null }
+
+/** A photo or document sent with a message; the file itself is kept apart, message_file:<convId>:<messageId>. */
+export interface MessageFileInfo { name: string; type: string; size: number; /** what a photo shows, for those who cannot see it */ description?: string }
 
 export interface UnreadMessage extends Message { convId: string; jobTitle: string }
 

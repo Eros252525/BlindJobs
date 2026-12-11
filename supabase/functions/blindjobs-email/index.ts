@@ -253,8 +253,16 @@ async function emailNewMessage(convId: string, message: any) {
   const to = [conv.applicantId, conv.employerId].filter((id: unknown) => id && id !== senderId)
   if (!to.length) return
   const from = await displayName(senderId)
-  const text = String(message.text).slice(0, 5000)
+  const text = String(message.text || '').slice(0, 5000)
   const site = (Deno.env.get('SITE_URL') || '').replace(/\/?$/, '/')
+  // A photo or document sent with it is attached to the email (saved just before the message)
+  const file = message.file ? await get(`message_file:${convId}:${message.id}`) : null
+  const data = typeof file?.dataUrl === 'string' ? file.dataUrl.match(/^data:([^;,]+);base64,(.*)$/s) : null
+  const attachments = data ? [{ filename: String(file.name || 'file'), content: data[2], encoding: 'base64', contentType: data[1] }] : []
+  const description = String(message.file?.description || '').slice(0, 500)
+  const fileLine = data
+    ? `${data[1].startsWith('image/') ? 'Photo' : 'File'} attached: ${file.name}${description ? `. Description: ${description}` : ''}`
+    : message.file ? `A file was sent with this message (${message.file.name || 'file'}); open VI Jobs to get it.` : ''
   for (const id of to) {
     const account = await accountAddress(id)
     if (!account) continue
@@ -269,13 +277,15 @@ async function emailNewMessage(convId: string, message: any) {
     await mailer.sendMail({
       from: `VI Jobs <${FROM}>`, to: account.email,
       subject: `New message from ${from} on VI Jobs`,
-      text: `${from} sent you a message on VI Jobs${about}:\n\n${text}\n\nTo answer, open your messages on VI Jobs${link ? `: ${link}` : '.'}\nReplying to this email does not reach ${from}.`,
+      text: `${from} sent you a message on VI Jobs${about}:\n\n${[text, fileLine].filter(Boolean).join('\n\n')}\n\nTo answer, open your messages on VI Jobs${link ? `: ${link}` : '.'}\nReplying to this email does not reach ${from}.`,
       html: page([
         `<strong>${escapeHtml(from)}</strong> sent you a message on VI Jobs${escapeHtml(about)}:`,
-        `<span style="white-space:pre-wrap">${escapeHtml(text)}</span>`,
+        ...(text ? [`<span style="white-space:pre-wrap">${escapeHtml(text)}</span>`] : []),
+        ...(fileLine ? [`<strong>${escapeHtml(fileLine)}</strong>`] : []),
         `To answer, open your messages on VI Jobs${link ? `: <a href="${link}">${link}</a>` : '.'}`,
         `Replying to this email does not reach ${escapeHtml(from)}.`,
       ]),
+      attachments,
     }).catch(e => console.error('message email failed', e))
   }
 }

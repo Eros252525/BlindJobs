@@ -1,6 +1,77 @@
 // Conversations and messages: the inbox, reading, pinning and deleting.
-import type { InboxThread } from '@/types'
-import { kvGet, kvList, kvSet } from './client'
+import type { InboxThread, Message, MessageFileInfo } from '@/types'
+import { PhotoError, shrinkPhoto } from '@/lib/image'
+import { MAX_ATTACH_BYTES } from '@/lib/resume-import/read-file'
+import { kvDelete, kvGet, kvList, kvSet } from './client'
+
+// ── Files sent with messages ──────────────────────────────────────────────────
+// A photo (made smaller first, like the PWD ID photo) or a PDF, Word or text document
+// up to 2 MB. The server accepts only these (gateway.ts) and attaches the file to the
+// email the other person gets.
+
+const DOC_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  txt: 'text/plain',
+}
+export const MESSAGE_FILE_TYPES = `image/jpeg,image/png,image/webp,.pdf,.docx,.txt,${Object.values(DOC_TYPES).join(',')}`
+
+/** A file chosen to send, ready to save. */
+export interface PreparedFile { name: string; type: string; size: number; dataUrl: string }
+
+/** Thrown with words to show the person. */
+export class MessageFileError extends Error {}
+
+const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
+  const r = new FileReader()
+  r.onload = () => resolve(String(r.result))
+  r.onerror = () => reject(new MessageFileError('The file could not be read. Choose it again.'))
+  r.readAsDataURL(file)
+})
+
+/** Checks the chosen file and makes it ready to send. Throws a MessageFileError in words to show. */
+export async function prepareMessageFile(file: File): Promise<PreparedFile> {
+  if (/^image\/(jpeg|png|webp)$/.test(file.type)) {
+    try {
+      const photo = await shrinkPhoto(file)
+      return { name: photo.name, type: photo.type, size: photo.size, dataUrl: photo.dataUrl }
+    } catch (e) { throw e instanceof PhotoError ? new MessageFileError(e.message) : e }
+  }
+  // Some computers give Word files no type, so the name's ending decides
+  const type = DOC_TYPES[file.name.split('.').pop()?.toLowerCase() || '']
+  if (!type) throw new MessageFileError('You can send a photo (JPG, PNG or WebP) or a PDF, Word (.docx) or text file.')
+  if (file.size > MAX_ATTACH_BYTES) throw new MessageFileError('Files up to 2 MB can be sent. Save a smaller copy, for example as PDF without pictures.')
+  const dataUrl = (await readDataUrl(file)).replace(/^data:[^;,]*;base64,/, `data:${type};base64,`)
+  return { name: file.name, type, size: file.size, dataUrl }
+}
+
+const fileCache = new Map<string, Promise<string | null>>()
+
+/** The file sent with a message, as a data URL, for the two people in the conversation; null if it is gone. */
+export function getMessageFile(convId: string, messageId: string): Promise<string | null> {
+  const key = `message_file:${convId}:${messageId}`
+  if (!fileCache.has(key)) {
+    // Only a file stored as a data URL: never load an address someone wrote into the row
+    const load = kvGet(key).then(row => (typeof row?.dataUrl === 'string' && row.dataUrl.startsWith('data:') ? row.dataUrl : null))
+    load.catch(() => fileCache.delete(key))
+    fileCache.set(key, load)
+  }
+  return fileCache.get(key)!
+}
+
+/** Saves a message's file to this device, under its own name. */
+export async function downloadMessageFile(convId: string, m: Message) {
+  const dataUrl = await getMessageFile(convId, m.id)
+  if (!dataUrl) throw new Error('This file is no longer available.')
+  const url = URL.createObjectURL(await (await fetch(dataUrl)).blob())
+  const a = Object.assign(document.createElement('a'), { href: url, download: m.file?.name || 'file' })
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** How the inbox and the bell describe a message: its text, or the file sent with it. */
+export const messagePreview = (m: Pick<Message, 'text' | 'deleted' | 'file'>) =>
+  m.deleted ? 'This message was deleted' : m.text || (m.file ? `${m.file.type.startsWith('image/') ? 'Photo' : 'File'}: ${m.file.name}` : '')
 
 // ── Messages ──────────────────────────────────────────────────────────────────
 
@@ -38,7 +109,9 @@ export async function deleteMessageForEveryone(convId: string, messageId: string
   const msg = await kvGet(key)
   if (!msg) throw new Error('That message cannot be deleted for everyone. Delete it for yourself instead.')
   if (msg.senderId !== userId) throw new Error('Only the person who wrote a message can delete it for everyone.')
-  await kvSet(key, { ...msg, text: '', deleted: true })
+  if (msg.file) await kvDelete(`message_file:${convId}:${messageId}`).catch(() => {})
+  fileCache.delete(`message_file:${convId}:${messageId}`)
+  await kvSet(key, { ...msg, text: '', deleted: true, file: null })
 }
 
 /** Hides messages from this user's view only; the other person still sees them. */
@@ -62,9 +135,18 @@ export async function deleteConversationsForMe(userId: string, convIds: string[]
   await Promise.all(convIds.map(id => markConversationRead(userId, id)))
 }
 
-export async function sendMessage(convId: string, senderId: string, senderName: string, text: string) {
-  const msg = { id: crypto.randomUUID(), senderId, senderName, text, sentAt: new Date().toISOString() }
-  await kvSet(`message:${convId}:${msg.id}`, msg)
+/** Sends a message, with a photo or document if one is given (the file is saved first). */
+export async function sendMessage(convId: string, senderId: string, senderName: string, text: string, attach?: { file: PreparedFile; description?: string }) {
+  const id = crypto.randomUUID()
+  let file: MessageFileInfo | null = null
+  if (attach) {
+    const { name, type, size, dataUrl } = attach.file
+    await kvSet(`message_file:${convId}:${id}`, { name, type, size, dataUrl })
+    fileCache.set(`message_file:${convId}:${id}`, Promise.resolve(dataUrl))
+    file = { name, type, size, ...(attach.description?.trim() ? { description: attach.description.trim().slice(0, 500) } : {}) }
+  }
+  const msg: Message = { id, senderId, senderName, text, sentAt: new Date().toISOString(), ...(file ? { file } : {}) }
+  await kvSet(`message:${convId}:${id}`, msg)
   return msg
 }
 
@@ -98,7 +180,7 @@ export async function getInbox(userId: string): Promise<InboxThread[]> {
       ...c,
       count: msgs.length,
       lastAt: last?.sentAt || c.createdAt || '',
-      lastText: last ? (last.deleted ? 'This message was deleted' : last.text) : '',
+      lastText: last ? messagePreview(last) : '',
       lastFromMe: last?.senderId === userId,
       unread: msgs.filter((m: any) => m.senderId !== userId && new Date(m.sentAt).getTime() > (lastSeen || 0)).length,
       sentByMe: msgs.some((m: any) => m.senderId === userId),

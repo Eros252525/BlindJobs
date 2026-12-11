@@ -1,13 +1,60 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { t } from '@/lib/i18n'
 import { fullDateTime } from '@/lib/format'
-import { api } from '@/lib/api'
+import { api, MESSAGE_FILE_TYPES, MessageFileError, messagePreview, type PreparedFile } from '@/lib/api'
+import { openDataUrl } from '@/lib/image'
 import { setOpenConversation } from '@/lib/open-conversation'
 import { toast } from '@/lib/toast'
 import { useStepFocus } from '@/hooks/useStepFocus'
+import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { BTN_SECONDARY } from '@/components/ui/PageCard'
 import { Spinner } from '@/components/ui/Spinner'
 import type { InboxThread, Message, MyApplication, User } from '@/types'
+
+const isPhoto = (type: string) => type.startsWith('image/')
+const sizeText = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+const kindText = (type: string) => isPhoto(type) ? t('photo') : type === 'application/pdf' ? 'PDF' : type === 'text/plain' ? t('text file') : 'Word'
+
+/** The photo or document sent with a message: a photo is shown, and either can be opened or saved. */
+function MessageAttachment({ convId, m, mine }: { convId: string; m: Message; mine: boolean }) {
+  const file = m.file!
+  const photo = isPhoto(file.type)
+  const [src, setSrc] = useState<string | null>(null)
+  const [gone, setGone] = useState(false)
+  useEffect(() => {
+    if (!photo) return
+    let live = true
+    api.getMessageFile(convId, m.id).then(url => { if (live) { setSrc(url); setGone(!url) } }).catch(() => {})
+    return () => { live = false }
+  }, [convId, m.id, photo])
+
+  const from = mine ? t('you') : m.senderName
+  const alt = file.description || t('Photo from {name}, no description given: {file}', { name: from, file: file.name })
+  const open = async () => {
+    try {
+      const url = await api.getMessageFile(convId, m.id)
+      if (!url) throw new Error(t('This file is no longer available.'))
+      openDataUrl(url)
+    } catch (e: any) { toast(e.message, 'error') }
+  }
+  const save = () => api.downloadMessageFile(convId, m).catch((e: any) => toast(t(e.message), 'error'))
+  const btn = `min-h-11 px-3 rounded-md border text-sm font-semibold ${mine ? 'border-white text-white hover:bg-[#155f30]' : 'border-[#1a4fa0] text-[#1a4fa0] hover:bg-blue-50'}`
+
+  return (
+    <div className="mt-2 space-y-2">
+      {photo && src && <img src={src} alt={alt} className="max-h-60 max-w-full rounded-md border border-gray-300 bg-white object-contain" />}
+      {photo && !src && !gone && <Spinner label={t('Loading the photo')} />}
+      {photo && file.description && <p className="text-sm"><span className="font-semibold">{t('Photo description:')}</span> {file.description}</p>}
+      <p className="text-sm font-semibold break-all">{file.name} <span className="font-normal">({kindText(file.type)}, {sizeText(file.size)})</span></p>
+      {gone ? <p className="text-sm">{t('This file is no longer available.')}</p> : (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={open} className={btn} aria-label={t('Open {file}', { file: file.name })}>{t('Open')}</button>
+          <button type="button" onClick={save} className={btn} aria-label={t('Download {file}', { file: file.name })}>{t('Download')}</button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** One conversation: its messages (checked for new ones every 5 seconds) and a box to reply. */
 export function ThreadView({ user, thread, otherName, backLabel, onBack, applied, onOpenJob, onDeleteConversation }: {
@@ -25,6 +72,13 @@ export function ThreadView({ user, thread, otherName, backLabel, onBack, applied
   const [messages, setMessages] = useState<Message[]>([])
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  // a photo or document to send with the next message
+  const [attached, setAttached] = useState<PreparedFile | null>(null)
+  const [description, setDescription] = useState('')
+  const [preparing, setPreparing] = useState(false)
+  const [fileError, setFileError] = useState('')
+  const fileRef = useRef<HTMLInputElement>(null)
+  const attachRef = useRef<HTMLButtonElement>(null)
   // the message whose Delete was pressed, waiting for Yes or Cancel
   const [confirming, setConfirming] = useState<string | null>(null)
   const [confirmThread, setConfirmThread] = useState(false)
@@ -49,13 +103,35 @@ export function ThreadView({ user, thread, otherName, backLabel, onBack, applied
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [messages])
 
+  const chooseFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setFileError(''); setPreparing(true); setAttached(null); setDescription('')
+    try { setAttached(await api.prepareMessageFile(file)) }
+    catch (err: any) { setFileError(err instanceof MessageFileError ? t(err.message) : err.message) }
+    finally { setPreparing(false) }
+  }
+  // Back to the attach button once it is enabled again (it is disabled while the file is prepared)
+  const wasPreparing = useRef(false)
+  useEffect(() => {
+    if (wasPreparing.current && !preparing) attachRef.current?.focus()
+    wasPreparing.current = preparing
+  }, [preparing])
+
+  const removeFile = () => {
+    setAttached(null); setDescription(''); setFileError('')
+    attachRef.current?.focus()
+  }
+
   const send = async () => {
-    if (!text.trim() || sending) return
+    if ((!text.trim() && !attached) || sending || preparing) return
     setSending(true)
     try {
-      const msg = await api.sendMessage(thread.id, user.id, user.name, text.trim())
+      const msg = await api.sendMessage(thread.id, user.id, user.name, text.trim(), attached ? { file: attached, description } : undefined)
       setMessages(m => [...m, msg])
-      setText('')
+      setText(''); setAttached(null); setDescription('')
+      document.getElementById('msg-reply')?.focus()
     } catch (e: any) { toast(t('Message not sent: {reason}', { reason: e.message }), 'error') }
     finally { setSending(false) }
   }
@@ -118,7 +194,11 @@ export function ThreadView({ user, thread, otherName, backLabel, onBack, applied
                 <div className={`px-4 py-2.5 rounded-xl text-sm ${m.deleted ? 'bg-white border border-dashed border-gray-400 text-gray-700' : mine ? 'bg-[#1a7a3c] text-white' : 'bg-white border border-gray-200 text-gray-800'}`}>
                   {m.deleted
                     ? <p><span className="sr-only">{mine ? 'You' : m.senderName}: </span>{t('This message was deleted')}</p>
-                    : <p className="whitespace-pre-line"><span className="sr-only">{mine ? 'You' : m.senderName} said: </span>{m.text}</p>}
+                    : <>
+                        {(m.text || !m.file) && <p className="whitespace-pre-line"><span className="sr-only">{mine ? 'You' : m.senderName} said: </span>{m.text}</p>}
+                        {m.file && !m.text && <p className="sr-only">{mine ? t('You sent a file') : t('{name} sent a file', { name: m.senderName })}</p>}
+                        {m.file && <MessageAttachment convId={thread.id} m={m} mine={mine} />}
+                      </>}
                   <p className={`text-[10px] mt-1 ${mine && !m.deleted ? 'text-green-100' : 'text-gray-600'}`}>
                     {fullDateTime(m.sentAt)}
                   </p>
@@ -131,7 +211,7 @@ export function ThreadView({ user, thread, otherName, backLabel, onBack, applied
                   </div>
                 ) : (
                   <button type="button" onClick={() => setConfirming(m.id)}
-                    aria-label={mine ? t('Delete your message: {text}', { text: m.text.slice(0, 60) }) : t("Delete {name}'s message: {text}", { name: m.senderName, text: m.text.slice(0, 60) })}
+                    aria-label={mine ? t('Delete your message: {text}', { text: messagePreview(m).slice(0, 60) }) : t("Delete {name}'s message: {text}", { name: m.senderName, text: messagePreview(m).slice(0, 60) })}
                     className={`mt-0.5 min-h-6 px-1 text-xs text-gray-600 underline hover:text-red-700 ${mine ? 'self-end' : 'self-start'}`}>
                     {t('Delete')}
                   </button>
@@ -143,14 +223,49 @@ export function ThreadView({ user, thread, otherName, backLabel, onBack, applied
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-gray-200 bg-white px-4 sm:px-6 py-3 flex items-center gap-3">
-        <label htmlFor="msg-reply" className="sr-only">Message to {otherName}</label>
-        <input id="msg-reply" className="input flex-1" type="text" placeholder={t('Type a message…')} value={text}
-          onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send() } }} />
-        <button type="button" onClick={send} disabled={sending || !text.trim()}
-          className="min-h-11 bg-[#1a7a3c] hover:bg-[#155f30] text-white rounded-md px-5 text-sm font-semibold transition-colors disabled:opacity-50">
-          {sending ? <Spinner label={t('Sending')} /> : 'Send'}
-        </button>
+      <div className="border-t border-gray-200 bg-white px-4 sm:px-6 py-3 space-y-3">
+        {attached && (
+          <div className="rounded-lg border border-gray-400 p-3 space-y-2">
+            <p className="text-sm text-gray-900">
+              <span className="font-semibold">{t('Sending with your message:')}</span> <span className="break-all">{attached.name}</span> ({kindText(attached.type)}, {sizeText(attached.size)})
+            </p>
+            {isPhoto(attached.type) && (
+              <>
+                <img src={attached.dataUrl} alt={t('The photo you are sending')} className="max-h-40 max-w-full rounded-md border border-gray-300 object-contain" />
+                <div>
+                  <label htmlFor="msg-photo-desc" className="field-label">{t('Describe the photo (optional)')}</label>
+                  <p id="msg-photo-desc-help" className="text-sm text-gray-800 mb-1">{t('Say what it shows, for example "My NC II certificate". Screen readers read this to people who cannot see the photo.')}</p>
+                  <input id="msg-photo-desc" className="input w-full" type="text" maxLength={500} value={description}
+                    aria-describedby="msg-photo-desc-help" onChange={(e) => setDescription(e.target.value)} />
+                </div>
+              </>
+            )}
+            <button type="button" onClick={removeFile} className="min-h-11 px-4 rounded-md border border-red-700 text-sm font-semibold text-red-700 hover:bg-red-50">
+              {t('Remove {file}', { file: attached.name })}
+            </button>
+          </div>
+        )}
+        <div role="status" className="text-sm text-gray-900 empty:hidden">
+          {preparing ? <span className="flex items-center gap-2"><Spinner /> {t('Preparing the file…')}</span>
+            : attached ? t('{file} is ready to send with your message.', { file: attached.name }) : ''}
+        </div>
+        <ErrorMsg id="msg-file-error" msg={fileError} />
+        <div className="flex flex-wrap items-center gap-3">
+          <input ref={fileRef} type="file" accept={MESSAGE_FILE_TYPES} onChange={chooseFile} tabIndex={-1} aria-hidden="true" className="hidden" />
+          <button ref={attachRef} type="button" onClick={() => fileRef.current?.click()} disabled={sending || preparing}
+            aria-describedby={['msg-attach-help', fileError ? 'msg-file-error' : ''].filter(Boolean).join(' ')}
+            className={`${BTN_SECONDARY} disabled:opacity-50`}>
+            {attached ? t('Choose another file') : t('Attach file')}
+          </button>
+          <span id="msg-attach-help" className="sr-only">{t('A photo, or a PDF, Word or text file up to 2 MB. It is also attached to the email {name} gets.', { name: otherName })}</span>
+          <label htmlFor="msg-reply" className="sr-only">Message to {otherName}</label>
+          <input id="msg-reply" className="input flex-1 min-w-[12rem]" type="text" placeholder={t('Type a message…')} value={text}
+            onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send() } }} />
+          <button type="button" onClick={send} disabled={sending || preparing || (!text.trim() && !attached)}
+            className="min-h-11 bg-[#1a7a3c] hover:bg-[#155f30] text-white rounded-md px-5 text-sm font-semibold transition-colors disabled:opacity-50">
+            {sending ? <Spinner label={t('Sending')} /> : 'Send'}
+          </button>
+        </div>
       </div>
     </div>
   )

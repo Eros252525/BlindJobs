@@ -326,6 +326,16 @@ Gmail, and a failed email is only logged. At most 30 message emails per person p
 so one busy conversation cannot use up the Gmail's daily limit. A reply to the email reaches
 the VI Jobs Gmail, not the sender, and the email says so.
 
+**Photos and files in messages** (December 11, 2026). "Attach file" beside the message box
+takes a photo (JPG, PNG or WebP, made smaller like the PWD ID photo) or a PDF, Word (.docx)
+or text file up to 2 MB. A photo gets an optional description, used as its alt text, so a
+blind person hears what it shows. The file is stored apart, `message_file:<convId>:<msgId>`,
+saved just before its message; only the two people in the conversation can read it, it is
+never replaced, and only its sender can remove it (delete for everyone removes it). The
+server accepts only those five types. In the conversation a photo is shown; both kinds have
+Open and Download buttons. The email to the other person carries the file as an attachment,
+with the photo's description in the text.
+
 ## Sign in with Google
 
 Under the Sign in form, Google's own button (`src/components/auth/GoogleSignInButton.tsx`)
