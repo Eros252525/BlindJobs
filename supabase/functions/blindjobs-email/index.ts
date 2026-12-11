@@ -1,5 +1,6 @@
 // VI Jobs email: proves a Gmail address is real with a 6-digit code, welcomes new
-// accounts, and tells people by email when their account is signed in to.
+// accounts, tells people by email when their account is signed in to, and sends each
+// new message to the other person's Gmail as well as to their VI Jobs messages.
 //
 // Runs on Supabase (Deno). It sends through a Gmail account made for VI Jobs,
 // using a Google "app password". Secrets, set once with `supabase secrets set`:
@@ -205,14 +206,85 @@ async function welcome(userId: unknown) {
   await mailer.sendMail({
     from: `VI Jobs <${FROM}>`, to: email,
     subject: 'Welcome to VI Jobs',
-    text: `Welcome to VI Jobs. Your account is ready.\n\nYou sign in with: ${signIn}${site ? `\nSign in at: ${site}` : ''}\n\nCodes for a forgotten password, and an alert each time your account is signed in to, will be sent to this address.\n\nIf you did not make this account, reply to this email and we will help.`,
+    text: `Welcome to VI Jobs. Your account is ready.\n\nYou sign in with: ${signIn}${site ? `\nSign in at: ${site}` : ''}\n\nMessages sent to you on VI Jobs, codes for a forgotten password, and an alert each time your account is signed in to, will be sent to this address.\n\nIf you did not make this account, reply to this email and we will help.`,
     html: page([
       'Welcome to VI Jobs. Your account is ready.',
       `<strong>You sign in with:</strong> ${signIn}${site ? `<br><strong>Sign in at:</strong> <a href="${site}">${site}</a>` : ''}`,
-      'Codes for a forgotten password, and an alert each time your account is signed in to, will be sent to this address.',
+      'Messages sent to you on VI Jobs, codes for a forgotten password, and an alert each time your account is signed in to, will be sent to this address.',
       'If you did not make this account, reply to this email and we will help.',
     ]),
   })
+}
+
+// ── messages: a copy of each new message goes to the other person's Gmail ─────
+
+// Message emails one person may get in an hour; more than that and they are clearly
+// chatting in the app already. Keeps one busy conversation from using up the Gmail's
+// daily sending limit (about 500).
+const MESSAGE_EMAILS_PER_HOUR = 30
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** The sender's name as VI Jobs knows it (never the name the browser sent): a person's name, or a company's. */
+async function displayName(userId: string) {
+  const user = await get(`user:${userId}`)
+  if (user?.role === 'applicant') {
+    const p = await get(`applicant_profile:${userId}`)
+    const name = p && `${p.firstName || ''} ${p.lastName || ''}`.trim()
+    if (name) return name
+  }
+  if (user?.role === 'employer') {
+    const company = (await get(`employer_profile:${userId}`))?.companyName
+    if (company) return company
+  }
+  return 'Someone on VI Jobs'
+}
+
+/**
+ * Emails a new message to everyone else in its conversation who has an address
+ * (an employer's Gmail, or an applicant's Gmail once confirmed). The message is
+ * already saved and shown in the app; a failed email is only logged.
+ */
+async function emailNewMessage(convId: string, message: any) {
+  const conv = await get(`conversation:${convId}`)
+  if (!conv) return
+  const senderId = String(message.senderId || '')
+  const to = [conv.applicantId, conv.employerId].filter((id: unknown) => id && id !== senderId)
+  if (!to.length) return
+  const from = await displayName(senderId)
+  const text = String(message.text).slice(0, 5000)
+  const site = (Deno.env.get('SITE_URL') || '').replace(/\/?$/, '/')
+  for (const id of to) {
+    const account = await accountAddress(id)
+    if (!account) continue
+    const key = `message_emails:${id}`
+    const entry = await get(key)
+    const fresh = !entry || Date.now() - entry.since > 3_600_000
+    if (!fresh && entry.count >= MESSAGE_EMAILS_PER_HOUR) continue
+    await put(key, fresh ? { since: Date.now(), count: 1 } : { ...entry, count: entry.count + 1 })
+
+    const link = site !== '/' ? `${site}${account.user.role === 'employer' ? 'employer/messages' : 'messages'}` : ''
+    const about = conv.jobTitle ? ` about ${conv.jobTitle}` : ''
+    await mailer.sendMail({
+      from: `VI Jobs <${FROM}>`, to: account.email,
+      subject: `New message from ${from} on VI Jobs`,
+      text: `${from} sent you a message on VI Jobs${about}:\n\n${text}\n\nTo answer, open your messages on VI Jobs${link ? `: ${link}` : '.'}\nReplying to this email does not reach ${from}.`,
+      html: page([
+        `<strong>${escapeHtml(from)}</strong> sent you a message on VI Jobs${escapeHtml(about)}:`,
+        `<span style="white-space:pre-wrap">${escapeHtml(text)}</span>`,
+        `To answer, open your messages on VI Jobs${link ? `: <a href="${link}">${link}</a>` : '.'}`,
+        `Replying to this email does not reach ${escapeHtml(from)}.`,
+      ]),
+    }).catch(e => console.error('message email failed', e))
+  }
+}
+
+/** Runs `work` after the answer is sent, so saving a message never waits for Gmail. */
+function afterReply(work: Promise<unknown>) {
+  const runtime = (globalThis as any).EdgeRuntime
+  if (runtime?.waitUntil) runtime.waitUntil(work)
+  else work.catch(() => {})
 }
 
 function describeDevice(ua: string) {
@@ -398,7 +470,8 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json()
     switch (body.action) {
-      case 'kv': return reply({ ok: true, results: await runBatch(await sessionOf(body.session), body.ops) })
+      case 'kv': return reply({ ok: true, results: await runBatch(await sessionOf(body.session), body.ops,
+        (convId, message) => afterReply(emailNewMessage(convId, message).catch(e => console.error('message email failed', e)))) })
       case 'login': return reply({ ok: true, ...await login(body) })
       case 'register': return reply({ ok: true, ...await register(body, gmail) })
       case 'logout': await endSession(body.session); return reply({ ok: true })

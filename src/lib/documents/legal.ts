@@ -15,7 +15,7 @@ import { ACCESSIBILITY } from './accessibility-statement'
 // is a student thesis project; if it is ever run as a real service, name the
 // organisation and a contact address here and raise both documents' versions.
 const OPERATOR = 'VI Jobs is a thesis project made by a group of BS Computer Science students for their thesis defense. It is not a registered company or a government service. The thesis team'
-const CONTACT = 'reply to any email VI Jobs has sent you (codes, the welcome email or sign-in alerts all come from the VI Jobs Gmail address)'
+const CONTACT = 'write to the VI Jobs Gmail address that sends your codes, welcome email and sign-in alerts (replying to one of those emails is enough; a reply to a message email reaches VI Jobs, not the person who sent the message)'
 
 export type LegalDocId = 'privacy' | 'terms' | 'accessibility'
 
@@ -28,8 +28,8 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '3.1',
-  effective: 'December 10, 2026',
+  version: '3.2',
+  effective: 'December 11, 2026',
   summary: 'This notice explains what personal data VI Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173). VI Jobs was called Blind Jobs until December 10, 2026.',
   sections: [
     {
@@ -54,6 +54,7 @@ const PRIVACY: LegalDoc = {
         'PWD ID verification from before December 9, 2026, if you sent it then: your PWD ID number, the city or municipality that issued it, its expiry date, and whether it was approved. VI Jobs no longer checks PWD IDs.',
         'Your resume file, if you attach one, and the results of skills checks you take on VI Jobs (for typing: words a minute and accuracy). When you choose a resume file to fill in your profile, it is read on your own device; only the items you tick are added, and the file itself is kept only if you choose to attach it.',
         'Everyone who registers with a Gmail address: a 6-digit code is emailed to it to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
+        'Messages: each message sent to you on VI Jobs is also emailed to your Gmail (an employer\'s Gmail, or an applicant\'s once confirmed with a code), with the sender\'s name and the job it is about. Google keeps that copy in your Gmail like any other email; deleting the message on VI Jobs does not remove it from your Gmail.',
       ],
     },
     {
@@ -86,7 +87,7 @@ const PRIVACY: LegalDoc = {
         'to suggest kinds of work to an applicant, and to rank jobs for them by how well they fit;',
         'to tell an employer which accommodations an applicant would ask for, so the two can discuss them;',
         'to share an applicant\'s resume with the employers they apply to;',
-        'to let applicants and employers message each other and follow each application;',
+        'to let applicants and employers message each other, with a copy of each message emailed to the person it is sent to, and follow each application;',
         'to let employers set interviews, keep notes on applications and see reports of their own hiring;',
         'to show the employers an applicant applies to the photo of their PWD ID, if they added one;',
         'to notify you about your applications and about new jobs that match you.',

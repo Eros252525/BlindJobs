@@ -24,7 +24,9 @@ const MAX_VALUE = 200_000
 const MAX_FILE = 3_000_000 // a 2 MB file as a data URL
 const MAX_PHOTO = 1_500_000 // a PWD ID photo, shrunk in the browser first (src/lib/image.ts)
 
-interface Ctx { s: Session | null; memo: Map<string, Promise<any>> }
+/** Told about each new message once it is saved (index.ts emails a copy to the other person). */
+export type OnNewMessage = (convId: string, message: any) => void
+interface Ctx { s: Session | null; memo: Map<string, Promise<any>>; onNewMessage?: OnNewMessage }
 const memo = (ctx: Ctx, key: string, load: () => Promise<any>) => {
   if (!ctx.memo.has(key)) ctx.memo.set(key, load())
   return ctx.memo.get(key)!
@@ -256,9 +258,12 @@ async function runOp(ctx: Ctx, o: Op): Promise<unknown> {
     if (o.value === undefined || o.value === null) throw new Refusal('Nothing to save.')
   }
   const value = await writable(ctx, key, o.op === 'delete' ? undefined : o.value)
+  // Read before saving (the row is already loaded): an edit or a delete-for-everyone is not new
+  const newMessage = o.op === 'set' && key.startsWith('message:') && !(await row(ctx, key))
   if (o.op === 'delete') await drop(key)
   else await put(key, value)
   ctx.memo.delete(`row ${key}`)
+  if (newMessage && !value.deleted && String(value.text || '').trim()) ctx.onNewMessage?.(key.split(':')[1], value)
   return null
 }
 
@@ -306,9 +311,9 @@ async function prefetchLists(ctx: Ctx, ops: Op[]) {
   }
 }
 
-export async function runBatch(session: Session | null, ops: unknown): Promise<{ value?: unknown; error?: string; code?: string }[]> {
+export async function runBatch(session: Session | null, ops: unknown, onNewMessage?: OnNewMessage): Promise<{ value?: unknown; error?: string; code?: string }[]> {
   if (!Array.isArray(ops) || ops.length > MAX_OPS) throw new Refusal('Too many requests at once.')
-  const ctx: Ctx = { s: session, memo: new Map() }
+  const ctx: Ctx = { s: session, memo: new Map(), onNewMessage }
   await Promise.all([prefetch(ctx, ops), prefetchLists(ctx, ops)])
   return Promise.all(ops.map(async (o: Op) => {
     try { return { value: await runOp(ctx, o) } }

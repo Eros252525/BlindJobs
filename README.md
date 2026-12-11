@@ -312,8 +312,19 @@ Limits: Gmail sends about 500 emails a day from one account. A code works for 10
 and 5 tries; a new one can be asked for once a minute. A sign-in alert goes out at most
 once a minute per account. Keys used: `email_code:<email>` (the code as an HMAC, never the
 code itself), `email_verified:<email>` (deleted once the account is made),
-`login_alert:<userId>`, `welcome_sent:<userId>`. Optionally set `SITE_URL` (the Vercel
-address) as a secret too, so the welcome email links to the app.
+`login_alert:<userId>`, `welcome_sent:<userId>`, `message_emails:<userId>`. Optionally set
+`SITE_URL` (the Vercel address) as a secret too, so the welcome and message emails link to the app.
+
+**Messages also go to Gmail** (December 11, 2026). When a message is saved, the server
+emails it to the other person in the conversation: "New message from {name} on VI Jobs",
+with the job title, the text and a link to their Messages page. It goes to an employer's
+Gmail, or an applicant's once confirmed with a code; an applicant with no confirmed Gmail
+sees it only in the app. The sender's name comes from the server, not the browser. Edits
+and "delete for everyone" send nothing (the earlier email stays in Gmail, as the Privacy
+Notice says). The email is sent after the app gets its answer, so sending never waits for
+Gmail, and a failed email is only logged. At most 30 message emails per person per hour,
+so one busy conversation cannot use up the Gmail's daily limit. A reply to the email reaches
+the VI Jobs Gmail, not the sender, and the email says so.
 
 ## Sign in with Google
 
