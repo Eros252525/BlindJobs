@@ -228,9 +228,8 @@ export function JobsScreen({ user, initialJobId, onGoToProfile, onGoToProfileFie
           )}
 
           {groupOnPage('suggested').length > 0 && (
-            <section aria-labelledby="jobs-suggested" className="mb-4">
-              <h2 id="jobs-suggested" className="text-xs font-semibold text-[#1a7a3c] mb-1">{t('Suggested for you ({n})', { n: suggestedList.length })}</h2>
-              {page === 1 && <p className="text-xs text-gray-600 mb-2">{t('From the skills on your profile, best fit first.')}</p>}
+            // No heading on screen (thesis panel, December 2026); screen readers still hear the group's name
+            <section aria-label={t('Suggested for you ({n})', { n: suggestedList.length })} className="mb-4">
               {groupOnPage('suggested').map(e => renderJob(e.job, e.fit, entries.indexOf(e), e.because))}
             </section>
           )}
