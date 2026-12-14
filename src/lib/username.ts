@@ -1,5 +1,5 @@
 // Applicants who registered before November 29, 2026 sign in with a username they
-// chose. New applicants register with a confirmed Gmail instead (see register in
+// chose. New applicants register with a confirmed email instead (see register in
 // lib/api/auth.ts); these rules still look up and protect the old usernames.
 
 /** The username as stored and looked up: trimmed, lower case. */

@@ -13,7 +13,7 @@ export const STEP_NAMES: Record<Step, string> = {
 /** A step's place in the flow, from 1. */
 export const stepNumber = (step: Step) => STEPS.indexOf(step) + 1
 
-// `email` is the Gmail the account is made with and signed in with, confirmed with an
+// `email` is the address (any domain) the account is made with and signed in with, confirmed with an
 // emailed code in step 1, so a forgotten password can be reset even before the first sign-in
 export type AccountForm = { firstName: string; middleName: string; lastName: string; mobile: string; email: string; password: string }
 

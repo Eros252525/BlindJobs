@@ -10,7 +10,7 @@ const RESEND_SECONDS = 60
 const ERROR_ID = 'ec-error'
 
 /**
- * Confirms the Gmail an applicant added to their profile: a 6-digit code is emailed
+ * Confirms the email an applicant added to their profile: a 6-digit code is emailed
  * to it and typed back here. Until then the address is saved but not used, so a
  * mistyped address never receives password-reset codes meant for this person.
  * Shown on the Profile page while the address is unconfirmed.
@@ -61,7 +61,7 @@ export function EmailConfirm({ userId, email, sendNow, onConfirmed }: {
       await api.updateProfile(userId, { emailVerified: true })
       // the server's "this address was proved" mark is meant for registering employers; not needed here
       await api.clearEmailVerified(email).catch(() => {})
-      // first confirmed Gmail only; the server sends it once per account
+      // first confirmed email only; the server sends it once per account
       api.sendWelcome(userId)
       toast(t('{email} is confirmed. Codes for a forgotten password can be sent to it.', { email }), 'success')
       onConfirmed()
@@ -71,11 +71,11 @@ export function EmailConfirm({ userId, email, sendNow, onConfirmed }: {
 
   return (
     <section aria-labelledby="ec-title" className="mb-4 rounded-xl border-2 border-[#a16207] bg-yellow-50 p-4 sm:p-5">
-      <h2 id="ec-title" className="font-bold text-gray-900">{t('Confirm your Gmail address')}</h2>
+      <h2 id="ec-title" className="font-bold text-gray-900">{t('Confirm your email address')}</h2>
       <p className="mt-1 text-sm text-gray-800">
         {sent
           ? t('We sent a 6-digit code to {email}. Type it below. It works for 10 minutes. Not in your inbox? Look in Spam.', { email })
-          : t('Your Gmail, {email}, is not confirmed yet, so codes for a forgotten password are not sent to it.', { email })}
+          : t('Your email, {email}, is not confirmed yet, so codes for a forgotten password are not sent to it.', { email })}
       </p>
       {sent ? (
         <form onSubmit={confirm} noValidate className="mt-3 flex flex-wrap items-end gap-3">

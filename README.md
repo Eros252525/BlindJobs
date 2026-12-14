@@ -108,7 +108,6 @@ blindss/
 │   │   ├── resume.ts           Resume choices (education levels, assistive tech, …)
 │   │   ├── photo.ts            Shrinks a chosen profile photo to a small square JPEG
 │   │   ├── phone.ts            Philippine mobile numbers: checking, cleaning up typing, +63 format
-│   │   ├── gmail.ts            Gmail address rules (employers, and applicants' optional email)
 │   │   ├── username.ts         Applicant username rules
 │   │   ├── open-conversation.ts  Which conversation is on screen, so the bell does not count or announce it
 │   │   ├── validation.ts       Required-field checks for forms, the 50-character name limit
@@ -272,8 +271,9 @@ made by hand.
 
 ## Email: sign-up codes and sign-in alerts
 
-Applicants and employers both register with a **Gmail address** (`src/lib/gmail.ts`
-checks Google's username rules), the account's sign-in. To prove it is real, registration
+Applicants and employers both register with an **email address of any domain** (Gmail,
+Yahoo, Outlook, a work address; `emailProblem` in `src/lib/validation.ts` checks its shape,
+and `emailAddress` in the email function checks it again), the account's sign-in. To prove it is real, registration
 emails it a 6-digit code that must be typed back before the account is created
 (`EmailCodeForm`; for applicants in step 1, before the rest of the questions). So every new
 account can reset a forgotten password from the start, even before its first sign-in.
@@ -353,8 +353,8 @@ and Gmail filled in, and no username, password or emailed code to make. Consent 
 profile are still asked, as the Data Privacy Act needs. `register({ google: true })` makes
 the account with that Gmail as what they sign in with and `password: null`, so a password
 never signs in to it; it is signed in to at once. A password can be added later with
-Forgot password, which emails the code to that Gmail. Only Gmail addresses can make an
-account this way. After changing this, redeploy the function
+Forgot password, which emails the code to that address. Any Google account can make an
+account this way, including one with a work or school address. After changing this, redeploy the function
 (`supabase functions deploy blindjobs-email`).
 
 Setup: in Google Cloud, APIs & Services → Credentials, make an OAuth client ID of type

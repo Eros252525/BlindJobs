@@ -25,12 +25,12 @@ export function FinishStep({ headingRef, google, name, mobile, email, work, load
       <p className="mt-1 text-sm text-gray-700 max-w-3xl">
         {google
           ? t('This is what will be saved. Then you are signed in; next time, use Sign in with Google. You can change your profile after that.')
-          : t('This is what will be saved. Next you sign in with your Gmail address and password. You can change your profile after that.')}
+          : t('This is what will be saved. Next you sign in with your email address and password. You can change your profile after that.')}
       </p>
       <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm rounded-xl bg-gray-50 border border-gray-200 p-5">
         <Fact label={t('Name')} value={name} />
         <Fact label={t('Mobile number')} value={formatMobile(mobile)} />
-        <Fact label={t('Gmail address')} value={google ? email : t('{email} (confirmed; you sign in with it)', { email })} />
+        <Fact label={t('Email address')} value={google ? email : t('{email} (confirmed; you sign in with it)', { email })} />
         {google && <Fact label={t('Sign in with')} value="Google" />}
         <Fact label={t('Disability type')} value={work.disabilityType && t(work.disabilityType)} />
         <Fact label={t('Skills')} value={work.skills.join(', ')} />

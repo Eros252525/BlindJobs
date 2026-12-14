@@ -33,13 +33,24 @@ export function passwordProblem(value: string): string | null {
   return value && value.length < PASSWORD_MIN ? t('Your password needs at least {n} characters.', { n: PASSWORD_MIN }) : null
 }
 
-/** Why an email address is not shaped like one (name@example.com), or null; empty is fine (optional fields). */
+/**
+ * Why an email address is not shaped like one (name@example.com), or null; empty is
+ * fine (optional fields, and "required" is reported by the form's own check). Any
+ * domain is accepted. The shape is all this can check: only an email sent to the
+ * address and answered proves it is real. Same rule as `emailAddress` in the email
+ * function (supabase/functions/blindjobs-email/index.ts).
+ */
 export function emailProblem(value: string | undefined): string | null {
   const v = (value || '').trim()
   if (!v) return null
+  if (!v.includes('@')) return t('Type your whole email address, for example {example}.', { example: `${v.replace(/[^a-z0-9.]/gi, '') || 'juan.cruz'}@gmail.com` })
   return v.length <= 254 && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(v) ? null
     : t('Check the email address. It should look like juan.cruz@gmail.com, with no spaces.')
 }
+
+/** An email address as accounts keep it: trimmed and in lower case, Google's googlemail.com as gmail.com. */
+export const emailAddress = (value: string | undefined) =>
+  (value || '').trim().toLowerCase().replace(/@googlemail\.com$/, '@gmail.com')
 
 /** Move focus to the first missing field so keyboard and screen-reader users land on it. */
 export function focusFirst(missing: RequiredField[]) {

@@ -2,9 +2,8 @@ import { useState, type FormEvent, type RefObject } from 'react'
 import { api } from '@/lib/api'
 import type { Consent } from '@/lib/documents/legal'
 import { t, useLang } from '@/lib/i18n'
-import { gmailAddress, gmailProblem } from '@/lib/gmail'
 import { mobileDigits, mobileProblem } from '@/lib/phone'
-import { focusFirst, missingFields, missingMessage, NAME_MAX, nameProblem, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
+import { emailAddress, emailProblem, focusFirst, missingFields, missingMessage, NAME_MAX, nameProblem, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
 import { AuthShell } from '@/components/auth/AuthShell'
 import { EmailCodeForm } from '@/components/auth/EmailCodeForm'
 import { ConsentFields, consentMessage, untickedConsent } from '@/components/legal/ConsentFields'
@@ -17,18 +16,18 @@ import { STEPS, type AccountForm } from './steps'
 const ERROR_ID = 'reg-app-error'
 
 /**
- * Registration step 1: first, middle and last name, mobile number, Gmail address,
- * password, and the two consent boxes. The Gmail is the account's sign-in, and one
- * account per Gmail; it is confirmed here with an emailed code before step 2, so a
+ * Registration step 1: first, middle and last name, mobile number, email address (any
+ * domain), password, and the two consent boxes. The email is the account's sign-in, and
+ * one account per email; it is confirmed here with an emailed code before step 2, so a
  * forgotten password can be reset with it even before the first sign-in.
  * The mobile number is asked now because applying needs it.
  */
 export function AccountStep({ headingRef, google, form, consent, provedEmail, onForm, onConsent, onProved, onContinue, onBack }: {
   headingRef: RefObject<HTMLHeadingElement | null>
-  /** Arrived from Sign in with Google: `form.email` is the confirmed Gmail they sign in with, so there is no password or code. */
+  /** Arrived from Sign in with Google: `form.email` is the confirmed address they sign in with, so there is no password or code. */
   google: boolean
   form: AccountForm; consent: Consent
-  /** The Gmail already confirmed with a code in this registration, so coming back to this step does not ask again. */
+  /** The email already confirmed with a code in this registration, so coming back to this step does not ask again. */
   provedEmail: string
   onForm: (f: AccountForm) => void; onConsent: (c: Consent) => void
   onProved: (email: string) => void
@@ -60,7 +59,7 @@ export function AccountStep({ headingRef, google, form, consent, provedEmail, on
       { id: 'reg-last', label: t('Last name'), value: form.lastName },
       { id: 'reg-mobile', label: t('Mobile number'), value: form.mobile },
       ...(google ? [] : [
-        { id: 'reg-email', label: t('Gmail address'), value: form.email },
+        { id: 'reg-email', label: t('Email address'), value: form.email },
         { id: 'reg-password', label: t('Password'), value: form.password },
       ]),
     ])
@@ -72,7 +71,7 @@ export function AccountStep({ headingRef, google, form, consent, provedEmail, on
       const badMobile = mobileProblem(form.mobile)
       if (badMobile) { fail('reg-mobile', badMobile); return }
       if (!google) {
-        const badEmail = gmailProblem(form.email)
+        const badEmail = emailProblem(form.email)
         if (badEmail) { fail('reg-email', badEmail); return }
         const weak = passwordProblem(form.password)
         if (weak) { fail('reg-password', weak); return }
@@ -84,13 +83,13 @@ export function AccountStep({ headingRef, google, form, consent, provedEmail, on
     if (missing.length) { setError(missingMessage(missing)); focusFirst(missing); return }
     if (unticked.length) { setError(consentMessage(unticked)); focusFirst(unticked); return }
     setError('')
-    const email = gmailAddress(form.email)
+    const email = emailAddress(form.email)
     if (google || email === provedEmail) { onContinue(); return }
     // A code went to this address a moment ago: show its box again instead of a "wait a minute" error
     if (email === codeSentTo) { setAwaitingCode(true); return }
     setLoading(true)
     try {
-      // Asked now, not at the end: nobody should answer every question to learn the Gmail is taken
+      // Asked now, not at the end: nobody should answer every question to learn the email is taken
       if (!(await api.emailAvailable(email))) {
         fail('reg-email', t('An account already uses {email}. Sign in with it instead, or use "Forgot your password?" on the sign-in page.', { email }))
         return
@@ -103,7 +102,7 @@ export function AccountStep({ headingRef, google, form, consent, provedEmail, on
 
   if (awaitingCode) {
     return (
-      <AuthShell width="max-w-md" braille showcase={t('Confirm your Gmail address')}>
+      <AuthShell width="max-w-md" braille showcase={t('Confirm your email address')}>
         <EmailCodeForm email={codeSentTo} translate
           onVerified={() => { onProved(codeSentTo); setAwaitingCode(false); onContinue() }}
           onChangeEmail={() => { setAwaitingCode(false); requestAnimationFrame(() => document.getElementById('reg-email')?.focus()) }} />
@@ -129,7 +128,7 @@ export function AccountStep({ headingRef, google, form, consent, provedEmail, on
         </p>
       ) : (
         <p className="mt-2 text-gray-700">
-          {t('Step 1 of {n}. You sign in with your Gmail address and a password. We email a code to the Gmail to confirm it is yours. After this come your skills and work preferences. Your account is created at the end.', { n: STEPS.length })}
+          {t('Step 1 of {n}. You sign in with your email address and a password. We email a code to it to confirm it is yours. After this come your skills and work preferences. Your account is created at the end.', { n: STEPS.length })}
         </p>
       )}
       <form className="mt-6 space-y-5" onSubmit={submit} noValidate>
@@ -150,13 +149,13 @@ export function AccountStep({ headingRef, google, form, consent, provedEmail, on
           </div>
         </FormField>
         {google ? (
-          <FormField id="reg-email" label={t('Gmail address')}>
+          <FormField id="reg-email" label={t('Email address')}>
             <p id="reg-email-help" className="text-sm text-gray-600 mb-2">{t('Confirmed by Google. You sign in with it, and codes for a forgotten password go to it.')}</p>
             <input id="reg-email" className="input bg-gray-50" value={form.email} readOnly aria-describedby="reg-email-help" />
           </FormField>
         ) : (<>
-          <FormField id="reg-email" label={t('Gmail address')} required>
-            <p id="reg-email-help" className="text-sm text-gray-600 mb-2">{t('You sign in with it. Codes for a forgotten password go to it, so use a Gmail you can open.')}</p>
+          <FormField id="reg-email" label={t('Email address')} required>
+            <p id="reg-email-help" className="text-sm text-gray-600 mb-2">{t('Any email address, such as Gmail, Yahoo or Outlook. You sign in with it. Codes for a forgotten password go to it, so use one you can open.')}</p>
             <input id="reg-email" className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required
               placeholder={t('e.g., juan.cruz@gmail.com')} value={form.email} onChange={(e) => set('email', e.target.value)}
               aria-invalid={invalid.has('reg-email')} aria-describedby={describe('reg-email', 'reg-email-help')} />
@@ -172,7 +171,7 @@ export function AccountStep({ headingRef, google, form, consent, provedEmail, on
         <ErrorMsg id={ERROR_ID} msg={error} />
 
         <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-70" disabled={loading} aria-busy={loading}>
-          {loading ? <Spinner label={t('Checking your Gmail and sending a code')} /> : t('Continue')}
+          {loading ? <Spinner label={t('Checking your email and sending a code')} /> : t('Continue')}
         </button>
       </form>
       <button type="button" className="auth-link block mx-auto mt-5" onClick={onBack}>{t('Back to sign in')}</button>

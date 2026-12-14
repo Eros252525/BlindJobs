@@ -13,7 +13,7 @@ export type Screen =
 // `email` is what the user signs in with: an email address, or an applicant's username
 export interface User { id: string; role: AccountRole; email: string; name: string }
 
-// Who Google's button proved, when no account uses their Gmail yet: registration
+// Who Google's button proved, when no account uses their email yet: registration
 // starts with these filled in, and `role` is the account type chosen on Sign in
 export interface GoogleSignUp { email: string; firstName: string; lastName: string; role: Role }
 

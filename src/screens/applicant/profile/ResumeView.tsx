@@ -23,7 +23,7 @@ export function ResumeView({ profile, skills, onEdit, onUpload, onUploadPwdId, o
   /** Opens the PWD ID photo dialog; View and Remove act on the photo already added. */
   onUploadPwdId: () => void; onViewPwdId: () => void; onRemovePwdId: () => void
   onDownloadFile: () => void; onRemoveFile: () => void
-  /** Shown above the resume, e.g. "Confirm your Gmail address". */
+  /** Shown above the resume, e.g. "Confirm your email address". */
   top?: ReactNode
   /** What VI Jobs vouches for: PWD ID verified, and the hires shown on the resume. */
   proof: ResumeProof

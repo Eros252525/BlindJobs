@@ -1,8 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '@/lib/api'
-import { gmailAddress, gmailProblem } from '@/lib/gmail'
 import { t, useLang } from '@/lib/i18n'
-import { focusFirst, missingFields, missingMessage, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
+import { emailAddress, emailProblem, focusFirst, missingFields, missingMessage, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
 import { AuthShell } from '@/components/auth/AuthShell'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { FormField } from '@/components/ui/FormField'
@@ -15,10 +14,10 @@ const ERROR_ID = 'fp-error'
 const RESEND_SECONDS = 60
 
 /**
- * Forgot password, on one page: the person types their Gmail and a 6-digit code is
+ * Forgot password, on one page: the person types their email and a 6-digit code is
  * emailed to it; the code and a new password are then typed in the boxes below. The
- * email function finds the account from the Gmail alone (an employer's, one that signs
- * in with it, or an applicant's confirmed profile Gmail), so no account type or username
+ * email function finds the account from the address alone (one that signs in with it,
+ * or an applicant's confirmed profile email), so no account type or username
  * is asked, and the page says the same whether or not one matched. Codes by text
  * message were removed on 2026-10-28; the email function can still send them, but
  * nothing here asks it to.
@@ -58,10 +57,10 @@ export function ForgotPasswordScreen({ onDone, onBack }: {
   const send = async (e: FormEvent) => {
     e.preventDefault()
     if (busy || wait > 0) return
-    if (!email.trim()) { fail(['fp-email'], missingMessage([{ id: 'fp-email', label: t('Gmail address'), value: email }])); return }
-    const problem = gmailProblem(email)
+    if (!email.trim()) { fail(['fp-email'], missingMessage([{ id: 'fp-email', label: t('Email address'), value: email }])); return }
+    const problem = emailProblem(email)
     if (problem) { fail(['fp-email'], problem); return }
-    const address = gmailAddress(email)
+    const address = emailAddress(email)
     setBusy(true); setError(''); setInvalid(new Set())
     try {
       await api.sendResetCode(address)
@@ -92,10 +91,10 @@ export function ForgotPasswordScreen({ onDone, onBack }: {
   return (
     <AuthShell width="max-w-md" braille showcase={t('Forgot your password?')}>
       <h1 className="text-3xl font-bold text-gray-900">{t('Forgot your password?')}</h1>
-      <p className="mt-2 text-gray-700">{t('Type the Gmail on your account. We email it a 6-digit code; type the code below and choose a new password.')}</p>
+      <p className="mt-2 text-gray-700">{t('Type the email address on your account. We email it a 6-digit code; type the code below and choose a new password.')}</p>
 
       <form className="mt-6 space-y-5" onSubmit={send} noValidate>
-        <FormField id="fp-email" label={t('Gmail address')} required>
+        <FormField id="fp-email" label={t('Email address')} required>
           {/* A changed address needs a new code, so the code boxes go until one is sent */}
           <input id="fp-email" className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required
             placeholder={t('e.g., juan.cruz@gmail.com')} value={email} onChange={(e) => { setEmail(e.target.value); setSentTo(''); setWait(0); setError(''); setInvalid(new Set()) }}
@@ -132,7 +131,7 @@ export function ForgotPasswordScreen({ onDone, onBack }: {
         </form>
       )}
 
-      <p className="mt-5 text-sm text-gray-700">{t('No Gmail on your account? Ask VI Jobs for help to get back into it.')}</p>
+      <p className="mt-5 text-sm text-gray-700">{t('No email address on your account? Ask VI Jobs for help to get back into it.')}</p>
       <button type="button" className="auth-link block mx-auto mt-5" onClick={onBack}>{t('Back to sign in')}</button>
     </AuthShell>
   )

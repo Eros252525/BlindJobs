@@ -28,8 +28,8 @@ export interface LegalDoc { id: LegalDocId; title: string; version: string; effe
 const PRIVACY: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Notice',
-  version: '3.2',
-  effective: 'December 11, 2026',
+  version: '3.3',
+  effective: 'December 14, 2026',
   summary: 'This notice explains what personal data VI Jobs collects, why, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173). VI Jobs was called Blind Jobs until December 10, 2026.',
   sections: [
     {
@@ -44,17 +44,17 @@ const PRIVACY: LegalDoc = {
       heading: 'What we collect',
       body: ['We collect only what you type into VI Jobs, and what Google tells us if you use Sign in with Google.'],
       items: [
-        'Applicants: your name, the Gmail address you sign in with (or, for accounts made before November 29, 2026, your username and any Gmail you added), mobile number, gender if you give it, type of visual disability, skills, city or province, education, work experience, assistive technology, preferred work setup, the workplace accommodations you would ask for, languages, your "About me" text, and a profile photo if you add one (employers see it when you apply).',
-        'Employers: your company name, your Gmail address, and the jobs you post.',
-        'If you use Sign in with Google: Google tells us your Gmail address, that it is yours, and your first and last name, which fill in the registration form for you to check. We never see your Google password. An account made this way has no VI Jobs password until you set one with "Forgot your password?".',
+        'Applicants: your name, the email address you sign in with (or, for accounts made before November 29, 2026, your username and any email address you added), mobile number, gender if you give it, type of visual disability, skills, city or province, education, work experience, assistive technology, preferred work setup, the workplace accommodations you would ask for, languages, your "About me" text, and a profile photo if you add one (employers see it when you apply).',
+        'Employers: your company name, your email address, and the jobs you post.',
+        'If you use Sign in with Google: Google tells us your Google account\'s email address, that it is yours, and your first and last name, which fill in the registration form for you to check. We never see your Google password. An account made this way has no VI Jobs password until you set one with "Forgot your password?".',
         'Everyone: your password, the messages you send, the jobs you apply to, and the stage of each application, with the date it reached each stage.',
         'Interviews: when an employer sets an interview, its time, kind (phone, video or on-site), place or link and details, and your answer to it (confirmed, or a request for another time with your note).',
         'Employers\' notes: an employer may give each application a rating from 1 to 5 and write private notes about it.',
         'Applicants\' PWD ID photo, if you add one. It is optional. It shows everything printed on your card, which may include your ID number, address and type of disability. You can remove it at any time on the My Profile page. VI Jobs does not check it.',
         'PWD ID verification from before December 9, 2026, if you sent it then: your PWD ID number, the city or municipality that issued it, its expiry date, and whether it was approved. VI Jobs no longer checks PWD IDs.',
         'Your resume file, if you attach one, and the results of skills checks you take on VI Jobs (for typing: words a minute and accuracy). When you choose a resume file to fill in your profile, it is read on your own device; only the items you tick are added, and the file itself is kept only if you choose to attach it.',
-        'Everyone who registers with a Gmail address: a 6-digit code is emailed to it to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
-        'Messages: each message sent to you on VI Jobs is also emailed to your Gmail (an employer\'s Gmail, or an applicant\'s once confirmed with a code), with the sender\'s name, the job it is about, and any photo or file sent with it. Google keeps that copy in your Gmail like any other email; deleting the message on VI Jobs does not remove it from your Gmail.',
+        'Everyone who registers with an email address: a 6-digit code is emailed to it to confirm it is yours; only a scrambled form of the code is stored, and it is deleted once used or after 10 minutes. Each time an account that has an email address is signed in to, we email that address the time and the kind of device and browser used, so you can tell if someone else signed in.',
+        'Messages: each message sent to you on VI Jobs is also emailed to your email address (an employer\'s, or an applicant\'s once confirmed with a code), with the sender\'s name, the job it is about, and any photo or file sent with it. Your email provider (such as Google, Yahoo or Microsoft) keeps that copy in your inbox like any other email; deleting the message on VI Jobs does not remove it from your inbox.',
         'Photos and files in messages: a photo, or a PDF, Word or text file, that you choose to send with a message, and the description you give a photo. Only the two people in the conversation can open it. Photos are made smaller on your device before they are sent. Deleting the message for everyone deletes the file from VI Jobs.',
       ],
     },
@@ -102,7 +102,7 @@ const PRIVACY: LegalDoc = {
       heading: 'Who can see your data',
       body: [],
       items: [
-        'An employer sees your full profile, including your disability type, contact details (your mobile number, and the Gmail you sign in with), the accommodations you would ask for, and your job-fit score for that job, only after you apply to one of that employer\'s jobs.',
+        'An employer sees your full profile, including your disability type, contact details (your mobile number, and the email address you sign in with), the accommodations you would ask for, and your job-fit score for that job, only after you apply to one of that employer\'s jobs.',
         'An employer\'s rating and notes on your application are seen only by that employer, not by other employers. Their hiring reports leave out your type of visual disability. You can ask us for a copy of what is written about you (see "Your rights").',
         'If you add a photo of your PWD ID, the employers you apply to can see it, like your resume file. Other applicants, and employers you have not applied to, cannot.',
         'The employers you apply to also see your attached resume file, your passed skills checks, and the jobs you were hired for through VI Jobs. You can hide any of those jobs from your resume, and remove your file, on the My Profile page.',

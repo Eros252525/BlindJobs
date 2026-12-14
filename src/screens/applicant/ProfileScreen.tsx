@@ -3,8 +3,7 @@ import { api } from '@/lib/api'
 import { t, useLang } from '@/lib/i18n'
 import { mobileDigits, mobileProblem, phMobile } from '@/lib/phone'
 import { toast } from '@/lib/toast'
-import { gmailAddress, gmailProblem } from '@/lib/gmail'
-import { focusFirst, missingFields, missingMessage, NAME_MAX, type RequiredField } from '@/lib/validation'
+import { emailAddress, emailProblem, focusFirst, missingFields, missingMessage, NAME_MAX, type RequiredField } from '@/lib/validation'
 import { ACCOMMODATIONS, ASSISTIVE_TECH, DISABILITY_TYPES, EDUCATION_LEVELS, LANGUAGES, MAX_EXPERIENCE, MAX_YEARS, requiredProfileFields, WORK_SETUPS, yearsFromPeriod } from '@/lib/resume'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { FormField } from '@/components/ui/FormField'
@@ -75,7 +74,7 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
   const [splitLastName, setSplitLastName] = useState('')
   // The work experience whose Remove was pressed, waiting for "Yes, remove"
   const [confirmRemove, setConfirmRemove] = useState<number | null>(null)
-  // A Gmail just saved: its confirmation code goes out straight away
+  // An email just saved: its confirmation code goes out straight away
   const [sendCodeNow, setSendCodeNow] = useState(false)
   // last saved version, so Cancel can discard unsaved edits
   const saved = useRef<{ profile: P; skills: string[] }>({ profile: {}, skills: [] })
@@ -140,8 +139,8 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
     if (missing.length) { setError(missingMessage(missing)); focusFirst(missing); return }
     const badMobile = mobileProblem(profile.mobile)
     if (badMobile) { fail('pf-mobile', badMobile); return }
-    // only Gmail: the email service proves an address with a code, and it sends to Gmail only
-    const badEmail = signsInWithEmail || !profile.email?.trim() ? null : gmailProblem(profile.email)
+    // any domain: the email service proves the address with a code
+    const badEmail = signsInWithEmail || !profile.email?.trim() ? null : emailProblem(profile.email)
     if (badEmail) { fail('pf-email', badEmail); return }
     if (years.length) {
       setError(t('{fields}: type a number of years from 0 to {max}, such as 2 or 0.5.', { fields: years.map(f => f.label).join(', '), max: MAX_YEARS }))
@@ -153,7 +152,7 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
       // drop experience rows left completely blank
       const experience = (profile.experience ?? []).filter(x => x.title.trim() || x.company.trim() || x.period.trim())
       // saved as the 10 digits after +63, however it was typed
-      const email = signsInWithEmail ? profile.email! : profile.email?.trim() ? gmailAddress(profile.email) : ''
+      const email = signsInWithEmail ? profile.email! : profile.email?.trim() ? emailAddress(profile.email) : ''
       // a new or changed address must be confirmed again before codes go to it
       const emailVerified = !!email && (signsInWithEmail || (email === saved.current.profile.email && !!saved.current.profile.emailVerified))
       const next = { ...profile, mobile: phMobile(profile.mobile) ?? '', email, emailVerified, experience, skills, updatedAt: new Date().toISOString() }
@@ -189,7 +188,7 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
   )
 
   if (mode === 'view') {
-    // An added Gmail waits here until it is confirmed with the emailed code
+    // An added email waits here until it is confirmed with the emailed code
     const confirmEmail = !signsInWithEmail && !!profile.email && !profile.emailVerified
     const confirmed = () => {
       const next = { ...profile, emailVerified: true }
@@ -350,7 +349,7 @@ export function ProfileScreen({ user, focusField, onNameChange }: {
               <p id="pf-mobile-help" className="mt-1 text-sm text-gray-600">{t('Philippine mobile only: 10 digits, starting with 9. A forgotten password is reset with a code texted here.')}</p>
             </FormField>
             {!signsInWithEmail && (
-              <FormField id="pf-email" label={t('Gmail address')}>
+              <FormField id="pf-email" label={t('Email address')}>
                 <input id="pf-email" className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
                   placeholder={t('e.g., juan.cruz@gmail.com')} value={profile.email || ''} onChange={(e) => set('email', e.target.value)}
                   aria-invalid={invalid.has('pf-email')} aria-describedby={describe('pf-email', 'pf-email-help')} />

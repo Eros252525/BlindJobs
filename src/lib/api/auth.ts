@@ -2,9 +2,8 @@
 // the accounts (supabase/functions/blindjobs-email/accounts.ts); the browser never sees
 // a password hash. Signing in gives a session token, kept for the tab (client.ts).
 import { consentRecord } from '@/lib/documents/legal'
-import { gmailAddress, gmailProblem } from '@/lib/gmail'
 import { normalizeUsername } from '@/lib/username'
-import { nameProblem, passwordProblem } from '@/lib/validation'
+import { emailAddress, emailProblem, nameProblem, passwordProblem } from '@/lib/validation'
 import { mobileProblem, phMobile } from '@/lib/phone'
 import { t } from '@/lib/i18n'
 import type { User } from '@/types'
@@ -14,7 +13,8 @@ import { sendLoginAlert, sendWelcome } from './email'
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
 // Users type either "name" or a full "name@domain" into the username box, with
-// stray spaces/capitals. Normalize to one canonical lowercase email.
+// stray spaces/capitals. Normalize to one canonical lowercase email. A bare name is
+// still tried as a Gmail, for older accounts that signed in with only that part.
 function normalizeEmail(input: string): string {
   const v = (input || '').trim().toLowerCase()
   return v.includes('@') ? v : `${v}@gmail.com`
@@ -53,11 +53,11 @@ function signedIn(answer: { user: User; token: string }): User {
 }
 
 /**
- * Makes an account with a proved Gmail (`optionalEmail` for applicants, `emailUsername`
- * for employers) and signs it in. With `google: true` it is the Gmail Google proved, and
- * no password: the person signs in with Google, and can set a password later with
- * Forgot password. The form is checked here first; the server checks again what
- * matters for safety (the Gmail is proved and unused, the password, consent).
+ * Makes an account with a proved email address of any domain (`optionalEmail` for
+ * applicants, `emailUsername` for employers) and signs it in. With `google: true` it is
+ * the address Google proved, and no password: the person signs in with Google, and can
+ * set a password later with Forgot password. The form is checked here first; the server
+ * checks again what matters for safety (the email is proved and unused, the password, consent).
  */
 export async function register(body: Record<string, any>) {
   const { role, emailUsername, optionalEmail, password, firstName, lastName, middleName, suffix, mobile, gender, disabilityType, skills, companyName, consent, google } = body
@@ -69,8 +69,8 @@ export async function register(body: Record<string, any>) {
   // No account without consent, whatever the form did (Data Privacy Act, RA 10173)
   if (!consent?.privacy || !consent?.terms) throw new Error('You must agree to the Privacy Notice and the Terms and Conditions')
   const input = role === 'applicant' ? optionalEmail : emailUsername
-  if (!input?.trim()) throw new Error('Gmail address is required')
-  const problem = gmailProblem(input)
+  if (!input?.trim()) throw new Error('Email address is required')
+  const problem = emailProblem(input)
   if (problem) throw new Error(problem)
   if (role === 'applicant') {
     if (!firstName?.trim() || !lastName?.trim()) throw new Error('First name and last name are required')
@@ -81,7 +81,7 @@ export async function register(body: Record<string, any>) {
   }
   try {
     const user = signedIn(await callServer('register', {
-      role, email: gmailAddress(input), password: google ? undefined : password, google: !!google,
+      role, email: emailAddress(input), password: google ? undefined : password, google: !!google,
       consent: { privacy: !!consent.privacy, terms: !!consent.terms }, consentRecord: consentRecord(),
       firstName, lastName, middleName, suffix, gender, disabilityType, skills, companyName,
       mobile: role === 'applicant' ? phMobile(mobile) ?? '' : undefined,

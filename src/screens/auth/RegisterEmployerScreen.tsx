@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '@/lib/api'
 import { NO_CONSENT } from '@/lib/documents/legal'
-import { gmailAddress, gmailProblem } from '@/lib/gmail'
-import { focusFirst, missingFields, missingMessage, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
+import { emailAddress, emailProblem, focusFirst, missingFields, missingMessage, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
 import { AuthShell } from '@/components/auth/AuthShell'
 import { EmailCodeForm } from '@/components/auth/EmailCodeForm'
 import { ConsentFields, consentMessage, untickedConsent } from '@/components/legal/ConsentFields'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { FormField } from '@/components/ui/FormField'
-import { GmailInput } from '@/components/ui/GmailInput'
+import { EmailInput } from '@/components/ui/EmailInput'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Spinner } from '@/components/ui/Spinner'
 import type { GoogleSignUp, User } from '@/types'
@@ -16,7 +15,7 @@ import type { GoogleSignUp, User } from '@/types'
 const ERROR_ID = 'reg-emp-error'
 
 export function RegisterEmployerScreen({ google, onLogin, onBack }: {
-  /** Arrived from Sign in with Google: the Gmail is already confirmed, and there is no password or code to ask for. */
+  /** Arrived from Sign in with Google: the email is already confirmed, and there is no password or code to ask for. */
   google?: GoogleSignUp | null
   onLogin: (u: User) => void; onBack: () => void
 }) {
@@ -27,12 +26,12 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [invalid, setInvalid] = useState<Set<string>>(new Set())
-  // After the form: the code emailed to the Gmail address is asked for before the account is made
+  // After the form: the code emailed to the address is asked for before the account is made
   const [awaitingCode, setAwaitingCode] = useState(false)
-  // The Gmail whose code was already accepted: if creating the account then fails (the
+  // The email whose code was already accepted: if creating the account then fails (the
   // connection, say), trying again makes the account without asking for another code
   const [provedEmail, setProvedEmail] = useState('')
-  const email = gmailAddress(emailUsername)
+  const email = emailAddress(emailUsername)
   const fieldState = (id: string) => ({ invalid: invalid.has(id), describedBy: invalid.has(id) ? ERROR_ID : undefined })
 
   const handleRegister = async (e: FormEvent) => {
@@ -40,12 +39,12 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
     if (loading) return
     const missing = missingFields([
       { id: 'reg-company', label: 'Company name', value: companyName },
-      { id: 'reg-emp-email', label: 'Gmail address', value: emailUsername },
+      { id: 'reg-emp-email', label: 'Email address', value: emailUsername },
       ...(google ? [] : [{ id: 'reg-emp-password', label: 'Password', value: password }]),
     ])
-    const emailProblem = missing.length ? null : gmailProblem(emailUsername)
-    if (emailProblem) {
-      setInvalid(new Set(['reg-emp-email'])); setError(emailProblem)
+    const badEmail = missing.length ? null : emailProblem(emailUsername)
+    if (badEmail) {
+      setInvalid(new Set(['reg-emp-email'])); setError(badEmail)
       document.getElementById('reg-emp-email')?.focus()
       return
     }
@@ -62,7 +61,7 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
     if (missing.length) { setError(missingMessage(missing)); focusFirst(missing); return }
     if (unticked.length) { setError(consentMessage(unticked)); focusFirst(unticked); return }
     setError(''); setLoading(true)
-    // Google has confirmed the Gmail, so the account is made straight away
+    // Google has confirmed the email, so the account is made straight away
     if (google) {
       try { onLogin(await api.register({ role: 'employer', companyName, emailUsername: email, consent, google: true })) }
       catch (e: any) { setError(e.message) }
@@ -73,7 +72,7 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
     try {
       if (!(await api.emailAvailable(email))) {
         setInvalid(new Set(['reg-emp-email']))
-        setError('An account already uses this Gmail address. Sign in instead, or use another one.')
+        setError('An account already uses this email address. Sign in instead, or use another one.')
         document.getElementById('reg-emp-email')?.focus()
         return
       }
@@ -93,7 +92,7 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
 
   if (awaitingCode) {
     return (
-      <AuthShell width="max-w-md" braille showcase="Confirm your Gmail">
+      <AuthShell width="max-w-md" braille showcase="Confirm your email">
         <EmailCodeForm email={email} onVerified={createAccount} onChangeEmail={() => setAwaitingCode(false)} />
       </AuthShell>
     )
@@ -112,10 +111,10 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
           <input id="reg-company" className="input" type="text" autoComplete="organization" required value={companyName} onChange={(e) => setCompanyName(e.target.value)}
             aria-invalid={invalid.has('reg-company')} aria-describedby={fieldState('reg-company').describedBy} />
         </FormField>
-        <FormField id="reg-emp-email" label="Gmail address" required>
+        <FormField id="reg-emp-email" label="Email address" required>
           {google
             ? <input id="reg-emp-email" className="input bg-gray-50" value={google.email} readOnly />
-            : <GmailInput id="reg-emp-email" value={emailUsername} onChange={setEmailUsername} {...fieldState('reg-emp-email')} />}
+            : <EmailInput id="reg-emp-email" value={emailUsername} onChange={setEmailUsername} {...fieldState('reg-emp-email')} />}
         </FormField>
         {!google && (
           <FormField id="reg-emp-password" label="Password" required>
@@ -128,7 +127,7 @@ export function RegisterEmployerScreen({ google, onLogin, onBack }: {
         <ErrorMsg id={ERROR_ID} msg={error} />
         <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-70" disabled={loading} aria-busy={loading}>
           {loading
-            ? <><Spinner /><span className="sr-only">{google ? 'Creating your account' : 'Checking your Gmail and sending a code'}</span></>
+            ? <><Spinner /><span className="sr-only">{google ? 'Creating your account' : 'Checking your email and sending a code'}</span></>
             : google ? 'Create my account' : 'Continue'}
         </button>
       </form>

@@ -80,7 +80,11 @@ export async function endAllSessions(userId: string) {
 
 // ── signing in ───────────────────────────────────────────────────────────────
 
-/** The account for what was typed: an applicant's username, or an email address (as the app always accepted it). */
+/**
+ * The account for what was typed: an applicant's username, or an email address of any
+ * domain. A bare name is also tried as a Gmail, for older accounts that signed in by
+ * typing only the part before the @.
+ */
 async function findUser(input: string) {
   const raw = input || ''
   const typed = raw.trim()
@@ -89,7 +93,7 @@ async function findUser(input: string) {
     if (ref) return await get(`user:${ref.userId}`)
   }
   const lower = typed.toLowerCase()
-  const candidates = [...new Set([lower.includes('@') ? lower : `${lower}@gmail.com`, `${raw}@gmail.com`, `${typed}@gmail.com`, `${lower}@gmail.com`])]
+  const candidates = lower.includes('@') ? [lower] : [...new Set([`${raw}@gmail.com`, `${typed}@gmail.com`, `${lower}@gmail.com`])]
   for (const email of candidates) {
     const ref = await get(`user_by_email:${email}`)
     if (ref) return await get(`user:${ref.userId}`)
@@ -149,21 +153,21 @@ const text = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(
 const textList = (v: unknown) => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 100)).slice(0, 100) : [])
 
 /**
- * Makes an account with a Gmail the email function has proved (a typed-back code, or
+ * Makes an account with an email address (any domain) the email function has proved (a typed-back code, or
  * Google), and signs it in. The app checks the form first; this checks again what
- * matters for safety: the Gmail is proved and unused, the password is long enough,
+ * matters for safety: the email is proved and unused, the password is long enough,
  * and consent was given.
  */
-export async function register(body: Record<string, any>, gmail: (input: unknown) => string) {
+export async function register(body: Record<string, any>, emailAddress: (input: unknown) => string) {
   const role = body.role === 'employer' ? 'employer' : body.role === 'applicant' ? 'applicant' : ''
   if (!role) throw new Refusal('Choose applicant or employer.')
   const google = body.google === true
   const password = String(body.password || '')
   if (!google && password.length < MIN_PASSWORD) throw new Refusal(`Your password needs at least ${MIN_PASSWORD} characters.`)
   if (!body.consent?.privacy || !body.consent?.terms) throw new Refusal('You must agree to the Privacy Notice and the Terms and Conditions')
-  const email = gmail(body.email)
+  const email = emailAddress(body.email)
   if (await get(`user_by_email:${email}`)) throw new Refusal('Email already registered')
-  if (!(await get(`email_verified:${email}`))) throw new Refusal('Please confirm your Gmail address first, with the code we emailed to it.')
+  if (!(await get(`email_verified:${email}`))) throw new Refusal('Please confirm your email address first, with the code we emailed to it.')
   const firstName = text(body.firstName, 60), lastName = text(body.lastName, 60)
   if (role === 'applicant' && (!firstName || !lastName)) throw new Refusal('First name and last name are required')
 

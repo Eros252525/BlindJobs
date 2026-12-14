@@ -1,5 +1,5 @@
 // What the blindjobs-email Edge Function (supabase/functions/blindjobs-email) does:
-// the code that proves a Gmail address is real, the welcome email, the new sign-in
+// the code that proves an email address is real, the welcome email, the new sign-in
 // alert, password reset, and checking a Sign in with Google.
 // The Gmail password and the codes stay on the server; the browser only asks.
 import { t } from '@/lib/i18n'
@@ -24,7 +24,7 @@ async function call(action: string, body: Record<string, unknown>, offline?: str
   throw new Error(message || t('The code could not be sent right now. Please try again in a minute.'))
 }
 
-/** Emails a 6-digit code to a Gmail address that has no account yet. */
+/** Emails a 6-digit code to an email address (any domain) that has no account yet. */
 export const sendEmailCode = (email: string) => call('send-code', { email })
 
 /** Checks the code; on success the address may be used to register. */
@@ -38,7 +38,7 @@ export const clearEmailVerified = (_email: string) => Promise.resolve()
 
 /**
  * Emails "your account was just signed in to", to the account's email or its confirmed
- * Gmail (the server decides). Never blocks signing in: a failure is only logged.
+ * email (the server decides). Never blocks signing in: a failure is only logged.
  */
 export function sendLoginAlert(userId: string) {
   call('login-alert', { userId }).catch(e => console.warn('Sign-in alert not sent:', e.message))
@@ -46,7 +46,7 @@ export function sendLoginAlert(userId: string) {
 
 /**
  * Emails "your account is ready", once per account: an employer when the account is
- * made, an applicant when they confirm a Gmail. A failure is only logged.
+ * made, an applicant when they confirm an email. A failure is only logged.
  */
 export function sendWelcome(userId: string) {
   call('welcome', { userId }).catch(e => console.warn('Welcome email not sent:', e.message))
@@ -70,10 +70,10 @@ export async function resetPassword(email: string, code: string, password: strin
 // ── Sign in with Google ───────────────────────────────────────────────────────
 
 /**
- * Signs in to the account that uses the Gmail Google's button proved, with the ID token
+ * Signs in to the account that uses the email Google's button proved, with the ID token
  * it gave. The server checks the token with Google; nothing is trusted from the browser.
  * With no account yet, answers who Google proved instead, and the server marks that
- * Gmail as confirmed so `register` accepts it without a code.
+ * email as confirmed so `register` accepts it without a code.
  */
 export async function signInWithGoogle(credential: string): Promise<{ user: User } | { newAccount: Omit<GoogleSignUp, 'role'> }> {
   const data = await call('google-sign-in', { credential },

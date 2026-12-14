@@ -118,7 +118,7 @@ export default function App() {
   const handleRegistered = (username: string) => { setWelcome({ kind: 'registered', role: 'applicant', login: username }); setScreen('login', 'replace') }
   const handlePasswordReset = (login: string, role: SignInWelcome['role']) => { setWelcome({ kind: 'reset', role, login }); setScreen('login', 'replace') }
 
-  // Google proved a Gmail no account uses yet: registration starts with it filled in.
+  // Google proved an email no account uses yet: registration starts with it filled in.
   // Only for the registration it led to; leaving it (or a reload) starts over without.
   const [googleSignUp, setGoogleSignUp] = useState<GoogleSignUp | null>(null)
   const startGoogleSignUp = (g: GoogleSignUp) => { setWelcome(null); setGoogleSignUp(g); setScreen(g.role === 'employer' ? 'register-employer' : 'register-applicant') }

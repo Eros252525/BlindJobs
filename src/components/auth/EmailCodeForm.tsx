@@ -36,7 +36,7 @@ export function EmailCodeForm({ email, translate = false, onVerified, onChangeEm
   const [note, setNote] = useState('')
   const [wait, setWait] = useState(RESEND_SECONDS)
   const headingRef = useStepFocus<HTMLHeadingElement>(email,
-    tr('Check your Gmail. We sent a 6-digit code to {email}. Type it in the code box.', { email }))
+    tr('Check your email. We sent a 6-digit code to {email}. Type it in the code box.', { email }))
 
   // counts down to when a new code may be asked for
   useEffect(() => {
@@ -73,11 +73,11 @@ export function EmailCodeForm({ email, translate = false, onVerified, onChangeEm
     finally { setBusy(false) }
   }
 
-  const [before, after] = tr('We sent a 6-digit code to {email}. Type it below to confirm this Gmail address is yours. It works for 10 minutes.').split('{email}')
+  const [before, after] = tr('We sent a 6-digit code to {email}. Type it below to confirm this email address is yours. It works for 10 minutes.').split('{email}')
 
   return (
     <div>
-      <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-gray-900 focus:outline-none">{tr('Check your Gmail')}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-gray-900 focus:outline-none">{tr('Check your email')}</h1>
       <p className="mt-2 text-gray-700">
         {before}<strong className="text-gray-900 break-all">{email}</strong>{after}
       </p>
@@ -94,7 +94,7 @@ export function EmailCodeForm({ email, translate = false, onVerified, onChangeEm
         <ErrorMsg id={ERROR_ID} msg={error} />
         <button type="submit" disabled={busy} aria-busy={busy}
           className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-70">
-          {busy ? <Spinner label={tr('Checking the code')} /> : tr('Confirm my Gmail')}
+          {busy ? <Spinner label={tr('Checking the code')} /> : tr('Confirm my email')}
         </button>
       </form>
 
@@ -102,7 +102,7 @@ export function EmailCodeForm({ email, translate = false, onVerified, onChangeEm
         <button type="button" onClick={resend} disabled={busy || wait > 0} className={`${BTN_SECONDARY} disabled:opacity-60`}>
           {wait > 0 ? tr('Send a new code in {n}s', { n: wait }) : tr('Send a new code')}
         </button>
-        <button type="button" onClick={onChangeEmail} className={BTN_SECONDARY}>{tr('Use a different Gmail')}</button>
+        <button type="button" onClick={onChangeEmail} className={BTN_SECONDARY}>{tr('Use a different email')}</button>
       </div>
       <p role="status" className="mt-3 text-sm text-gray-800 min-h-5">{note}</p>
     </div>

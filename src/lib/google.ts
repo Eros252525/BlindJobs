@@ -1,5 +1,5 @@
 // Sign in with Google, through Google's own button (Google Identity Services).
-// The button proves which Gmail the person owns; the email function checks that with
+// The button proves which email address the person owns; the email function checks that with
 // Google and signs in to the account using it (see signInWithGoogle in api/email.ts).
 
 /**

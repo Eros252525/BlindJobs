@@ -1,6 +1,6 @@
-// VI Jobs email: proves a Gmail address is real with a 6-digit code, welcomes new
+// VI Jobs email: proves an email address (any domain) is real with a 6-digit code, welcomes new
 // accounts, tells people by email when their account is signed in to, and sends each
-// new message to the other person's Gmail as well as to their VI Jobs messages.
+// new message to the other person's email as well as to their VI Jobs messages.
 //
 // Runs on Supabase (Deno). It sends through a Gmail account made for VI Jobs,
 // using a Google "app password". Secrets, set once with `supabase secrets set`:
@@ -19,8 +19,8 @@
 //   verify-code  { email, code }  checks it; on success marks the address as confirmed
 //   login-alert  { userId }       emails "your account was just signed in to"
 //   welcome      { userId }       emails "your account is ready", once per account
-//                (both go only to the account's own address: an employer's Gmail, or an
-//                applicant's Gmail once they confirmed it with a code)
+//                (both go only to the account's own address: an employer's email, or an
+//                applicant's email once they confirmed it with a code)
 //   send-reset   { role?, login, channel: 'sms' | 'email', contact }
 //                texts or emails a password-reset code, if `contact` is the mobile
 //                number or email saved on the account `login` (username or email);
@@ -28,7 +28,7 @@
 //   reset-password { role?, login, code, password }  checks the code, sets the new
 //                password; answers { role, login } of the account, for signing in
 //   google-sign-in { credential }  checks Google's ID token; answers { user, token } for
-//                the account that uses that Gmail, or { newAccount } when none does yet
+//                the account that uses that email, or { newAccount } when none does yet
 //
 // Accounts and data (accounts.ts, gateway.ts); `session` is the token from signing in:
 //   login        { login, password, role }   answers { user, token }
@@ -77,12 +77,12 @@ async function limitCodes(req: Request) {
   await put(key, fresh ? { since: now, count: 1 } : { ...entry, count: entry.count + 1 })
 }
 
-// ── Gmail addresses (same rules as src/lib/gmail.ts) ──────────────────────────
+// ── email addresses, any domain (same rules as emailProblem and emailAddress in src/lib/validation.ts) ──
 
-function gmail(input: unknown): string {
-  const name = String(input || '').trim().toLowerCase().replace(/@(gmail|googlemail)\.com$/, '')
-  if (!/^[a-z0-9.]{6,30}$/.test(name) || /^\.|\.$|\.\./.test(name)) throw new Refusal('That is not a Gmail address.')
-  return `${name}@gmail.com`
+function emailAddress(input: unknown): string {
+  const email = String(input || '').trim().toLowerCase().replace(/@googlemail\.com$/, '@gmail.com')
+  if (email.length > 254 || !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/.test(email)) throw new Refusal('That is not an email address.')
+  return email
 }
 
 // ── codes ─────────────────────────────────────────────────────────────────────
@@ -110,7 +110,7 @@ function page(lines: string[]) {
 }
 
 async function sendCode(email: string) {
-  if (await get(`user_by_email:${email}`)) throw new Refusal('An account already uses this Gmail address. Sign in instead.')
+  if (await get(`user_by_email:${email}`)) throw new Refusal('An account already uses this email address. Sign in instead.')
   const last = await get(`email_code:${email}`)
   const wait = last ? RESEND_SECONDS - Math.floor((Date.now() - last.sentAt) / 1000) : 0
   if (wait > 0) throw new Refusal(`A code was just sent. You can ask for another in ${wait} seconds.`, 429)
@@ -121,11 +121,11 @@ async function sendCode(email: string) {
   await unlessSent(`email_code:${email}`, () => mailer.sendMail({
     from: `VI Jobs <${FROM}>`, to: email,
     subject: `Your VI Jobs code is ${code}`,
-    text: `Your VI Jobs code is ${spaced}.\n\nType it on the VI Jobs page to confirm this is your Gmail address. It works for ${CODE_MINUTES} minutes.\n\nIf you did not ask for this, you can ignore this email.`,
+    text: `Your VI Jobs code is ${spaced}.\n\nType it on the VI Jobs page to confirm this is your email address. It works for ${CODE_MINUTES} minutes.\n\nIf you did not ask for this, you can ignore this email.`,
     html: page([
       'Your VI Jobs code is:',
       `<strong style="font-size:32px;letter-spacing:8px">${code}</strong>`,
-      `Type it on the VI Jobs page to confirm this is your Gmail address. It works for ${CODE_MINUTES} minutes.`,
+      `Type it on the VI Jobs page to confirm this is your email address. It works for ${CODE_MINUTES} minutes.`,
       'If you did not ask for this, you can ignore this email.',
     ]),
   }))
@@ -155,7 +155,7 @@ async function verifyCode(email: string, code: unknown) {
 
 /**
  * The account `userId` and the address its emails go to, or null when it has none:
- * an employer's Gmail, or an applicant's added Gmail once confirmed with a code.
+ * an employer's email, or an applicant's added email once confirmed with a code.
  */
 async function accountAddress(userId: unknown) {
   const id = String(userId || '')
@@ -216,7 +216,7 @@ async function welcome(userId: unknown) {
   })
 }
 
-// ── messages: a copy of each new message goes to the other person's Gmail ─────
+// ── messages: a copy of each new message goes to the other person's email ─────
 
 // Message emails one person may get in an hour; more than that and they are clearly
 // chatting in the app already. Keeps one busy conversation from using up the Gmail's
@@ -243,7 +243,7 @@ async function displayName(userId: string) {
 
 /**
  * Emails a new message to everyone else in its conversation who has an address
- * (an employer's Gmail, or an applicant's Gmail once confirmed). The message is
+ * (an employer's email, or an applicant's email once confirmed). The message is
  * already saved and shown in the app; a failed email is only logged.
  */
 async function emailNewMessage(convId: string, message: any) {
@@ -342,7 +342,7 @@ async function accountByEmail(email: string, confirmedOnly: boolean) {
 
 /**
  * The account a reset is asked for, or null. `login` is an applicant's username or an
- * email address. Without `role` (the Forgot password page asks only for the Gmail), the
+ * email address. Without `role` (the Forgot password page asks only for the email), the
  * account is found by that address alone, whichever kind it is.
  */
 async function findAccount(role: unknown, login: unknown) {
@@ -432,9 +432,9 @@ async function resetPassword(body: Record<string, unknown>) {
 }
 
 // ── Sign in with Google ───────────────────────────────────────────────────────
-// Google's button gives the browser an ID token saying which Gmail the person proved
+// Google's button gives the browser an ID token saying which email the person proved
 // they own. Google itself checks the token here (signature, expiry); then it must be
-// meant for VI Jobs (aud) and the address confirmed. With no account yet, the Gmail
+// meant for VI Jobs (aud) and the address confirmed. With no account yet, the address
 // is marked proved, as a typed-back code would, and the person goes on to register
 // without a code or a password; consent and the profile are still asked there.
 
@@ -456,15 +456,14 @@ async function googleSignIn(credential: unknown, req: Request) {
   const user = await accountByEmail(email, false)
   // The person proved they own this address, so saying no account uses it reveals nothing
   if (!user) {
-    // VI Jobs accounts use Gmail only (the codes and alerts are sent to Gmail)
-    if (!/@gmail\.com$/.test(email)) throw new Refusal(`No VI Jobs account uses ${email}, and new accounts need a Gmail address. Choose a Gmail account in Google.`, 404)
+    // Any domain: a Google account can use a work or school address, and Google proved it
     await put(`email_verified:${email}`, { verifiedAt: new Date().toISOString(), by: 'google' })
     return { newAccount: { email, firstName: String(claims.given_name || ''), lastName: String(claims.family_name || '') } }
   }
 
   if (user.role === 'applicant') {
     const p = await get(`applicant_profile:${user.id}`)
-    // Google has just proved the profile's Gmail, so it counts as confirmed
+    // Google has just proved the profile's email, so it counts as confirmed
     if (p && String(p.email || '').trim().toLowerCase() === email && !p.emailVerified) await put(`applicant_profile:${user.id}`, { ...p, emailVerified: true })
   }
   // As with a password sign-in; never stops the sign-in
@@ -483,15 +482,15 @@ Deno.serve(async (req) => {
       case 'kv': return reply({ ok: true, results: await runBatch(await sessionOf(body.session), body.ops,
         (convId, message) => afterReply(emailNewMessage(convId, message).catch(e => console.error('message email failed', e)))) })
       case 'login': return reply({ ok: true, ...await login(body) })
-      case 'register': return reply({ ok: true, ...await register(body, gmail) })
+      case 'register': return reply({ ok: true, ...await register(body, emailAddress) })
       case 'logout': await endSession(body.session); return reply({ ok: true })
       case 'match-profiles': return reply({ ok: true, profiles: await matchProfiles(await sessionOf(body.session), body.jobId) })
       case 'google-sign-in': return reply({ ok: true, ...await googleSignIn(body.credential, req) })
       case 'reset-password': return reply({ ok: true, ...await resetPassword(body) })
     }
     switch (body.action) {
-      case 'send-code': { const email = gmail(body.email); await limitCodes(req); await sendCode(email); break }
-      case 'verify-code': await verifyCode(gmail(body.email), body.code); break
+      case 'send-code': { const email = emailAddress(body.email); await limitCodes(req); await sendCode(email); break }
+      case 'verify-code': await verifyCode(emailAddress(body.email), body.code); break
       case 'login-alert': await loginAlert(body.userId, req); break
       case 'welcome': await welcome(body.userId); break
       case 'send-reset': await limitCodes(req); await sendReset(body); break
