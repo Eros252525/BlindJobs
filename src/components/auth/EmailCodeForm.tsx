@@ -3,6 +3,7 @@ import { api } from '@/lib/api'
 import * as sr from '@/lib/a11y/screen-reader'
 import { t, useLang } from '@/lib/i18n'
 import { useStepFocus } from '@/hooks/useStepFocus'
+import { CodeInput } from '@/components/ui/CodeInput'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { BTN_SECONDARY } from '@/components/ui/PageCard'
 import { Spinner } from '@/components/ui/Spinner'
@@ -86,10 +87,8 @@ export function EmailCodeForm({ email, translate = false, onVerified, onChangeEm
       <form className="mt-6 space-y-5" onSubmit={confirm} noValidate>
         <div>
           <label htmlFor="email-code" className="field-label">{tr('Code from the email')}</label>
-          <input id="email-code" className="input text-2xl tracking-[0.5em] font-mono" type="text" inputMode="numeric"
-            autoComplete="one-time-code" maxLength={6} required value={code}
-            onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
-            aria-invalid={!!error} aria-describedby={error ? ERROR_ID : undefined} />
+          <CodeInput id="email-code" value={code} onChange={(c) => { setCode(c); setError('') }}
+            invalid={!!error} describedBy={error ? ERROR_ID : undefined} />
         </div>
         <ErrorMsg id={ERROR_ID} msg={error} />
         <button type="submit" disabled={busy} aria-busy={busy}

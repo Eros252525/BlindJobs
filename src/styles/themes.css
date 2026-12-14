@@ -190,6 +190,13 @@
 :root:is([data-theme='dark'], [data-theme='contrast-dark'], [data-theme='contrast-light']) #root div:has(> input[type='search']) {
   background: var(--t-input);
 }
+/* the email code's boxes: the next one in the theme's brand colour, a wrong code in its red */
+:root:is([data-theme='dark'], [data-theme='contrast-dark'], [data-theme='contrast-light']) #root .code-box.is-next {
+  border-color: var(--t-brand); box-shadow: 0 0 0 2px var(--t-brand);
+}
+:root:is([data-theme='dark'], [data-theme='contrast-dark'], [data-theme='contrast-light']) #root .code-box.is-invalid {
+  border-color: var(--t-red);
+}
 :root:is([data-theme='dark'], [data-theme='contrast-dark'], [data-theme='contrast-light']) #root input[readonly] {
   background: var(--t-surface-2);
 }
@@ -277,5 +284,6 @@
 @media (forced-colors: active) {
   .a11y-toggle, .a11y-display-btn, .role-switch button[aria-pressed='true'] { border: 2px solid ButtonText; }
   .nav-indicator { background: Highlight; }
+  .code-box.is-next { border-color: Highlight; box-shadow: 0 0 0 2px Highlight; }
   :focus-visible { outline: 3px solid Highlight !important; }
 }

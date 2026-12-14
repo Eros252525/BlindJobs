@@ -3,6 +3,7 @@ import { api } from '@/lib/api'
 import { t, useLang } from '@/lib/i18n'
 import { emailAddress, emailProblem, focusFirst, missingFields, missingMessage, PASSWORD_MIN, passwordProblem } from '@/lib/validation'
 import { AuthShell } from '@/components/auth/AuthShell'
+import { CodeInput } from '@/components/ui/CodeInput'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { FormField } from '@/components/ui/FormField'
 import { BTN_SECONDARY } from '@/components/ui/PageCard'
@@ -115,9 +116,7 @@ export function ForgotPasswordScreen({ onDone, onBack }: {
             {t('If an account uses {email}, a 6-digit code was sent to it. It works for 10 minutes. Not in your inbox? Look in Spam.', { email: sentTo })}
           </p>
           <FormField id="fp-code" label={t('Code')} required>
-            <input id="fp-code" className="input text-2xl tracking-[0.5em] font-mono" type="text" inputMode="numeric" autoComplete="one-time-code"
-              maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              aria-invalid={invalid.has('fp-code')} aria-describedby={errorFor('fp-code')} />
+            <CodeInput id="fp-code" value={code} onChange={setCode} invalid={invalid.has('fp-code')} describedBy={errorFor('fp-code')} />
           </FormField>
           <FormField id="fp-password" label={t('New password')} required>
             <p id="fp-password-help" className="text-sm text-gray-600 mb-2">{t('At least {n} characters.', { n: PASSWORD_MIN })}</p>

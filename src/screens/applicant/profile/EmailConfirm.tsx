@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '@/lib/api'
 import { t, useLang } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
+import { CodeInput } from '@/components/ui/CodeInput'
 import { ErrorMsg } from '@/components/ui/ErrorMsg'
 import { BTN_SECONDARY } from '@/components/ui/PageCard'
 import { Spinner } from '@/components/ui/Spinner'
@@ -79,11 +80,11 @@ export function EmailConfirm({ userId, email, sendNow, onConfirmed }: {
       </p>
       {sent ? (
         <form onSubmit={confirm} noValidate className="mt-3 flex flex-wrap items-end gap-3">
-          <div>
+          {/* full width, so the six boxes have room; the buttons go on the line below */}
+          <div className="w-full max-w-sm">
             <label htmlFor="ec-code" className="field-label">{t('Code from the email')}</label>
-            <input id="ec-code" className="input w-40 text-xl tracking-[0.4em] font-mono" type="text" inputMode="numeric" autoComplete="one-time-code"
-              maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
-              aria-invalid={!!error} aria-describedby={error ? ERROR_ID : undefined} />
+            <CodeInput id="ec-code" value={code} onChange={(c) => { setCode(c); setError('') }}
+              invalid={!!error} describedBy={error ? ERROR_ID : undefined} />
           </div>
           <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary min-h-11 px-5 flex items-center gap-2 disabled:opacity-70">
             {busy ? <Spinner label={t('Checking the code')} /> : t('Confirm')}
