@@ -22,10 +22,8 @@ function normalizeEmail(input: string): string {
 
 /** False when an account already uses this email (the server answers only whether one does). */
 export async function emailAvailable(email: string): Promise<boolean> {
-  const raw = email || ''
-  const candidates = [...new Set([normalizeEmail(raw), `${raw.trim().toLowerCase()}@gmail.com`])]
-  for (const e of candidates) if (await kvGet(`user_by_email:${e}`)) return false
-  return true
+  // A whole address is checked as typed, never with @gmail.com added after it
+  return !(await kvGet(`user_by_email:${normalizeEmail(email)}`))
 }
 
 /**
